@@ -41,7 +41,8 @@ function chapterFooter(index, total, target, frameCount) {
     '<span class="v2-chapter-segments" aria-label="Глава ' + index + ' из ' + total + '">' +
       Array.from({ length: total }, (_, i) => '<i' + (i < index ? ' class="active"' : '') + '></i>').join("") +
       '</span>';
-  const content = '<span>' + label + '</span>' + detail + '<i class="v2-down" aria-hidden="true"></i>';
+  const arrow = target ? '<i class="v2-down" aria-hidden="true"></i>' : '';
+  const content = '<span>' + label + '</span>' + detail + arrow;
   return '<footer class="v2-chapter-footer">' + (target
     ? '<a href="#' + target + '">' + content + '</a>'
     : '<div>' + content + '</div>') + '</footer>';
