@@ -1,17 +1,10 @@
 const main = document.querySelector("#peniki-content");
 const base = new URL(main.dataset.project, location.href);
-const desktop = matchMedia("(min-width: 768px)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const number = (value) => String(value).padStart(2, "0");
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[char]);
-
-function mountDesktop() {
-  const script = document.createElement("script");
-  script.src = new URL("../projects/project.js?v=22", base).href;
-  document.head.append(script);
-}
 
 function spot(x, y, w, h) {
   return 'style="--x:' + x + ';--y:' + y + ';--w:' + w + ';--h:' + h + '"';
@@ -113,7 +106,7 @@ function chapter(room, rooms, index) {
 
 function mountOverview(project, rooms) {
   main.innerHTML = cover(project, rooms) + rooms.map((room, index) => chapter(room, rooms, index)).join("");
-  document.documentElement.classList.add("v2-mobile-page");
+  document.documentElement.classList.add("v2-overview-page");
   const intro = main.querySelector("#intro");
   function alignCover() {
     if (scrollY < 2) return;
@@ -233,25 +226,21 @@ function mountRoom(room, index) {
   select(readIndex(), false);
 }
 
-if (!main.dataset.room && desktop.matches) mountDesktop();
-else {
-  try {
-    const response = await fetch(new URL("project.json", base), { cache: "no-cache" });
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    const project = await response.json();
-    const rooms = project.groups.filter(group => group.presentation).map(group => ({
-      title: group.title,
-      ...group.presentation,
-      frames: group.presentation.startsWithCover ? [project.cover, ...group.images] : group.images
-    }));
-    if (main.dataset.room) {
-      const index = rooms.findIndex(room => room.slug === main.dataset.room);
-      if (index < 0) throw new Error("Неизвестное помещение");
-      mountRoom(rooms[index], index);
-    } else mountOverview(project, rooms);
-  } catch (error) {
-    main.querySelector(".v2-status").textContent = "Не удалось открыть проект. Обновите страницу";
-    console.error(error);
-  }
+try {
+  const response = await fetch(new URL("project.json", base), { cache: "no-cache" });
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  const project = await response.json();
+  const rooms = project.groups.filter(group => group.presentation).map(group => ({
+    title: group.title,
+    ...group.presentation,
+    frames: group.presentation.startsWithCover ? [project.cover, ...group.images] : group.images
+  }));
+  if (main.dataset.room) {
+    const index = rooms.findIndex(room => room.slug === main.dataset.room);
+    if (index < 0) throw new Error("Неизвестное помещение");
+    mountRoom(rooms[index], index);
+  } else mountOverview(project, rooms);
+} catch (error) {
+  main.querySelector(".v2-status").textContent = "Не удалось открыть проект. Обновите страницу";
+  console.error(error);
 }
-if (!main.dataset.room) desktop.addEventListener("change", () => location.reload());

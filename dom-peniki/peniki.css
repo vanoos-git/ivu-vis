@@ -1,5 +1,3 @@
-.peniki-mobile { display: none; }
-
 .peniki-v2 {
   --cream: #eeEae1;
   --ink: #26251f;
@@ -23,19 +21,14 @@
   font: 16px var(--sans);
 }
 
-@media (max-width: 767px) {
-  html:has(.peniki-overview) { background: #eeeae1; color-scheme: light; }
-  .peniki-overview { background: #eeeae1; }
-  .peniki-desktop { display: none; }
-  .peniki-mobile { display: block; }
-}
-html.v2-mobile-page { scroll-snap-type: y proximity; scrollbar-width: none; }
+html:has(.peniki-overview) { background: #eeeae1; color-scheme: light; overflow-x: clip; }
+html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
 @media (prefers-reduced-motion: no-preference) {
-  html.v2-mobile-page { scroll-behavior: smooth; }
+  html.v2-overview-page { scroll-behavior: smooth; }
 }
 @media (min-height: 40rem) {
-  html.v2-mobile-page { scroll-snap-type: y mandatory; }
-  .v2-mobile-page .v2-screen {
+  html.v2-overview-page { scroll-snap-type: y mandatory; }
+  .v2-overview-page .v2-screen {
     height: 100vh;
     height: 100svh;
     height: 100dvh;
@@ -206,7 +199,23 @@ html.v2-mobile-page { scroll-snap-type: y proximity; scrollbar-width: none; }
   .v2-laundry .v2-big-number { font-size: clamp(51px, 17cqw, 74px); }
 }
 @media (min-width: 620px) and (max-width: 767px) {
-  .peniki-mobile { max-width: 540px; margin-inline: auto; }
+  .peniki-overview .v2-screen { max-width: 540px; margin-inline: auto; }
+}
+@media (min-width: 768px) {
+  .peniki-v2 .v2-screen {
+    max-width: clamp(390px, 46.21vh, 540px);
+    max-width: clamp(390px, 46.21dvh, 540px);
+    margin-inline: auto;
+  }
+  .peniki-overview .v2-laundry::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc((100% - 100vw) / 2);
+    z-index: -1;
+    background: var(--dark);
+  }
+  .v2-room-view { height: max(100dvh, 40rem); }
 }
 @media (prefers-reduced-motion: reduce) {
   .v2-cover-strip { transform: none; transition: none; }
