@@ -30,6 +30,15 @@
   .peniki-mobile { display: block; }
 }
 html.v2-mobile-page { scroll-snap-type: y proximity; scrollbar-width: none; }
+@media (min-height: 40rem) {
+  html.v2-mobile-page { scroll-snap-type: y mandatory; }
+  .v2-mobile-page .v2-screen {
+    height: 100vh;
+    height: 100svh;
+    height: 100dvh;
+    scroll-snap-stop: always;
+  }
+}
 .v2-dark-page, .v2-dark-page .peniki-v2 { background: #242721; color: #f6f2e8; color-scheme: dark; }
 .peniki-v2 *, .peniki-v2 *::before, .peniki-v2 *::after { box-sizing: border-box; }
 .peniki-v2 [hidden] { display: none !important; }
