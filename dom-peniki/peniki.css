@@ -100,7 +100,7 @@ html.v2-mobile-page { scroll-snap-type: y proximity; scrollbar-width: none; }
   min-height: calc(51 * var(--v));
   border-bottom: 1px solid var(--rule);
 }
-.v2-top, .v2-meta, .v2-chapter-footer > *, .v2-frame-info, .v2-view-actions, .v2-cta a {
+.v2-top, .v2-meta, .v2-chapter-footer > *, .v2-frame-info, .v2-cta a {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -187,15 +187,11 @@ html.v2-mobile-page { scroll-snap-type: y proximity; scrollbar-width: none; }
 .v2-stage img { position: absolute; inset: 0; user-select: none; }
 .v2-frame-info { border-top: 1px solid var(--rule); align-items: flex-start; height: auto; min-height: 44px; gap: 8px; }
 .v2-frame-info span { padding-top: calc(8 * var(--v)); font: clamp(15px, 4.87cqw, 22px)/1 var(--serif); }
-.v2-frame-info button, .v2-view-actions :is(button, a) { min-height: 44px; font: bold .6875rem/1 var(--sans); text-transform: uppercase; }
-.v2-frame-info button { font-size: .5625rem; color: var(--secondary); align-self: center; white-space: nowrap; }
+.v2-frame-info button { min-height: 44px; font: bold .5625rem/1 var(--sans); text-transform: uppercase; color: var(--secondary); align-self: center; white-space: nowrap; }
 .v2-frame-steps { display: flex; gap: 5px; align-items: center; }
 .v2-frame-steps button { flex: 1; min-height: 44px; position: relative; }
 .v2-frame-steps button::after { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: var(--rule); }
 .v2-frame-steps button[aria-current="true"]::after { height: 3px; margin-top: -1px; background: currentColor; }
-.v2-view-actions { border-top: 1px solid var(--rule); z-index: 1; }
-.v2-view-actions a { display: inline-flex; align-items: center; }
-.v2-view-actions button:disabled { color: var(--secondary); cursor: default; }
 .v2-original { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: #fff; background: #181916; }
 .v2-original img { width: 100%; height: 100%; object-fit: contain; }
 .v2-original button { position: absolute; top: env(safe-area-inset-top, 0px); right: env(safe-area-inset-right, 0px); width: 48px; height: 48px; background: #181916; font: 28px/1 var(--sans); }

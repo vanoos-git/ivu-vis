@@ -144,17 +144,12 @@ function mountRoom(room, index) {
     placed("div", "v2-frame-steps", [19, 747, 352, 42],
       frames.map((frame, i) => '<button type="button" aria-label="Ракурс ' + number(i + 1) +
         ': ' + escape(frame.label) + '"></button>').join("")) +
-    placed("nav", "v2-view-actions", [19, 789, 352, 55],
-      '<button type="button">← Назад</button><button type="button">Далее →</button>' +
-      '<a href="' + escape(back) + '" hidden>К проекту ↗</a>') +
     '</article><dialog class="v2-original" aria-label="Полный кадр"><button type="button" aria-label="Закрыть">×</button><img alt=""></dialog>';
   const stage = main.querySelector(".v2-stage");
   const counter = main.querySelector(".v2-meta-right");
   const caption = main.querySelector(".v2-frame-info span");
   const full = main.querySelector(".v2-frame-info button");
   const steps = [...main.querySelectorAll(".v2-frame-steps button")];
-  const [prev, next] = main.querySelectorAll(".v2-view-actions button");
-  const returnAtEnd = main.querySelector(".v2-view-actions a");
   const dialog = main.querySelector("dialog");
   const original = dialog.querySelector("img");
   const previews = new Map();
@@ -196,11 +191,6 @@ function mountRoom(room, index) {
     counter.textContent = number(i + 1) + " / " + total;
     caption.textContent = frame.label;
     steps.forEach((button, position) => button.setAttribute("aria-current", position === i ? "true" : "false"));
-    prev.disabled = i === 0;
-    const focusedNext = document.activeElement === next;
-    next.hidden = i === frames.length - 1;
-    returnAtEnd.hidden = !next.hidden;
-    if (focusedNext && next.hidden) returnAtEnd.focus();
     if (updateURL) {
       const url = new URL(location.href);
       if (i) url.searchParams.set("frame", number(i + 1));
@@ -210,8 +200,6 @@ function mountRoom(room, index) {
     preload(i - 1);
     preload(i + 1);
   }
-  prev.addEventListener("click", () => select(desired - 1));
-  next.addEventListener("click", () => select(desired + 1));
   steps.forEach((button, i) => button.addEventListener("click", () => select(i)));
   addEventListener("popstate", () => select(readIndex(), false));
   function openOriginal() {
