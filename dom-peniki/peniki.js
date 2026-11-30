@@ -9,7 +9,7 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
 
 function mountDesktop() {
   const script = document.createElement("script");
-  script.src = new URL("../projects/project.js?v=21", base).href;
+  script.src = new URL("../projects/project.js?v=22", base).href;
   document.head.append(script);
 }
 
@@ -29,8 +29,8 @@ function picture(frame, { priority = false, decorative = false } = {}) {
 
 function header(right, leftMeta, rightMeta, back) {
   return '<header class="v2-header"><div class="v2-top">' +
-    (back ? '<a href="' + escape(back) + '"><span aria-hidden="true">←</span> К проекту</a><b class="v2-brand">IVU.</b>' :
-      '<b class="v2-brand">IVU.</b><span>' + right + '</span>') +
+    (back ? '<a href="' + escape(back) + '"><span aria-hidden="true">←</span> К проекту</a><b class="v2-brand">IVU</b>' :
+      '<b class="v2-brand">IVU</b><span>' + right + '</span>') +
     '</div><div class="v2-meta"><span>' + leftMeta + '</span><span class="v2-meta-right">' +
     rightMeta + '</span></div></header>';
 }
@@ -57,7 +57,7 @@ function cover(project, rooms) {
       '<div class="v2-cover-main">' + picture(project.cover, { priority: true }) + '</div>' +
       '<div class="v2-cover-strip" aria-hidden="true">' + picture(project.cover, { priority: true, decorative: true }) + '</div>' +
     '</div><div class="v2-placed v2-cover-note" ' + spot(19, 704, 352, 79) + '>' +
-      '<span>Три пространства<br>одного дома.</span><span><b>' + number(rooms.length) +
+      '<span>Три пространства<br>одного дома</span><span><b>' + number(rooms.length) +
       '</b><small>Помещения</small></span></div>' +
     chapterFooter(0, rooms.length, rooms[0].slug, count) + '</section>';
 }
@@ -78,7 +78,7 @@ function chapter(room, rooms, index) {
       placed("div", "v2-big-number", [15, 89, 160, 116], '<span aria-hidden="true">' + n + '</span>') +
       placed("div", "v2-photo v2-living-hero", [0, 245, 390, 293], hero) +
       placed("div", "v2-vertical", [257, 538, 1, 238], "") +
-      placed("p", "v2-living-phrase", [19, 563, 225, 110], 'Свет<br><span>и тишина.</span>') +
+      placed("p", "v2-living-phrase", [19, 563, 225, 110], 'Свет<br><span>и тишина</span>') +
       placed("p", "v2-detail", [274, 553, 105, 40], '01 / ' + count + '<br><small>Ракурс</small>') +
       placed("div", "v2-photo", [276, 598, 114, 172], picture(room.frames[1])) +
       placed("p", "v2-living-caption", [19, 723, 230, 23], "Встроенное хранение");
@@ -90,7 +90,7 @@ function chapter(room, rooms, index) {
       placed("div", "v2-vertical", [83, 243, 1, 463], "") +
       placed("p", "v2-detail", [19, 259, 63, 45], "Свет<br>в нише") +
       placed("p", "v2-laundry-count", [19, 646, 60, 59], '01<small>/ ' + count + '</small>') +
-      placed("p", "v2-laundry-caption", [19, 718, 352, 24], "Из одного материала рождается пространство.");
+      placed("p", "v2-laundry-caption", [19, 718, 352, 24], "Из одного материала рождается пространство");
     cta = [19, 752, 352, 27];
   } else {
     blocks = placed("div", "v2-chapter-title", [17, 92, 354, 50], headline) +
@@ -98,8 +98,8 @@ function chapter(room, rooms, index) {
       placed("div", "v2-photo v2-wardrobe-main", [0, 187, 284, 531], hero) +
       placed("div", "v2-photo v2-wardrobe-detail", [284, 187, 106, 262], picture(room.frames[0], { decorative: true })) +
       placed("aside", "v2-wardrobe-note", [288, 467, 86, 145],
-        '<b>' + n + '.</b><span>Слои<br><small>хранения</small></span><small>Три<br>ракурса</small>') +
-      placed("p", "v2-wardrobe-caption", [19, 723, 352, 28], "Один дом. Три пространства.");
+        '<b>' + n + '</b><span>Слои<br><small>хранения</small></span><small>Три<br>ракурса</small>') +
+      placed("p", "v2-wardrobe-caption", [19, 723, 352, 28], "Один дом. Три пространства");
     cta = [19, 757, 352, 27];
   }
   return '<section class="v2-screen v2-' + room.layout + '" id="' + room.slug +
@@ -249,7 +249,7 @@ else {
       mountRoom(rooms[index], index);
     } else mountOverview(project, rooms);
   } catch (error) {
-    main.querySelector(".v2-status").textContent = "Не удалось открыть проект. Обновите страницу.";
+    main.querySelector(".v2-status").textContent = "Не удалось открыть проект. Обновите страницу";
     console.error(error);
   }
 }

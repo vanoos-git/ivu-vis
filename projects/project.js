@@ -34,17 +34,17 @@
   async function readProject() {
     const response = await fetch(new URL("project.json", projectFolder), { cache: "no-cache" });
     if (!response.ok) {
-      throw new Error("Не удалось открыть project.json (HTTP " + response.status + ").");
+      throw new Error("Не удалось открыть project.json (HTTP " + response.status + ")");
     }
 
     let project;
     try {
       project = await response.json();
     } catch {
-      throw new Error("Проверьте синтаксис файла project.json.");
+      throw new Error("Проверьте синтаксис файла project.json");
     }
     if (typeof project?.title !== "string" || !project.title.trim()) {
-      throw new Error("Укажите заголовок в поле title файла project.json.");
+      throw new Error("Укажите заголовок в поле title файла project.json");
     }
     return project;
   }
@@ -53,10 +53,10 @@
     if (project.groups === undefined && Array.isArray(project.images)) {
       return [{ title: "", images: project.images.map((entry, index) => readImageEntry(entry, index, "Визуализация")) }];
     }
-    if (!Array.isArray(project.groups)) throw new Error("Перечислите блоки в поле groups файла project.json.");
+    if (!Array.isArray(project.groups)) throw new Error("Перечислите блоки в поле groups файла project.json");
     return project.groups.map((group, groupIndex) => {
       if (typeof group?.title !== "string" || !group.title.trim() || !Array.isArray(group.images)) {
-        throw new Error("Укажите название и список кадров для каждого блока.");
+        throw new Error("Укажите название и список кадров для каждого блока");
       }
       return {
         title: group.title.trim(),
@@ -72,7 +72,7 @@
     const settings = typeof entry === "string" ? { file: entry } : entry;
     const file = settings?.file;
     if (typeof file !== "string" || !file.trim() || file === "." || file === ".." || /[\\/]/.test(file)) {
-      throw new Error("Для кадра " + (index + 1) + " укажите имя файла из папки images.");
+      throw new Error("Для кадра " + (index + 1) + " укажите имя файла из папки images");
     }
     const src = new URL(encodeURIComponent(file), imagesFolder).href;
     const alt = typeof settings.alt === "string" && settings.alt.trim()
@@ -300,7 +300,7 @@
 
   async function openProject() {
     if (page.protocol === "file:") {
-      showStatus("Откройте подстраницу через GitHub Pages или локальный HTTP-сервер, чтобы загрузить project.json.");
+      showStatus("Откройте подстраницу через GitHub Pages или локальный HTTP-сервер, чтобы загрузить project.json");
       return;
     }
 
@@ -328,7 +328,7 @@
     if (!frames.length) {
       updateNavigation(project);
       updateContacts(project);
-      revealHeading("В проекте пока нет кадров.");
+      revealHeading("В проекте пока нет кадров");
       return;
     }
 
@@ -337,12 +337,12 @@
     for (const group of groups) {
       group.tiles = group.images.map((frame) => createTile(frame));
       renderMosaic(group.container, group.tiles, group.desktopRow);
-      group.notice.textContent = group.tiles.length ? "" : "В этом блоке пока нет кадров.";
+      group.notice.textContent = group.tiles.length ? "" : "В этом блоке пока нет кадров";
       group.notice.hidden = !group.notice.textContent;
     }
     const images = mosaic.closest(".project").querySelectorAll(".tile img");
     const [{ initViewer }] = await Promise.all([
-      import(new URL("../gallery.js?v=10", projectsFolder).href),
+      import(new URL("../gallery.js?v=11", projectsFolder).href),
       Promise.allSettled(Array.from(images, (image) => image.decode()))
     ]);
     initViewer(mosaic.closest(".project"), frames);
@@ -355,5 +355,5 @@
     revealHeading();
   }
 
-  openProject().catch((error) => showStatus(error.message || "Не удалось открыть подстраницу."));
+  openProject().catch((error) => showStatus(error.message || "Не удалось открыть подстраницу"));
 })();

@@ -10,7 +10,7 @@
     const { folder, title, subtitle } = project;
     if (typeof folder !== "string" || !folder.trim() || folder === "." || folder === ".." || /[\\/]/.test(folder)
       || typeof title !== "string" || !title.trim()) {
-      throw new Error("Неверная запись проекта.");
+      throw new Error("Неверная запись проекта");
     }
 
     const item = template.content.firstElementChild.cloneNode(true);
@@ -24,16 +24,16 @@
 
   async function loadCatalog() {
     if (projectsFolder.protocol === "file:") {
-      status.textContent = "Откройте сайт через GitHub Pages или локальный HTTP-сервер, чтобы увидеть список проектов.";
+      status.textContent = "Откройте сайт через GitHub Pages или локальный HTTP-сервер, чтобы увидеть список проектов";
       return;
     }
 
     const response = await fetch(new URL("catalog.json", projectsFolder), { cache: "no-cache" });
-    if (!response.ok) throw new Error("Каталог недоступен.");
+    if (!response.ok) throw new Error("Каталог недоступен");
     const projects = await response.json();
-    if (!Array.isArray(projects)) throw new Error("Неверный формат каталога.");
+    if (!Array.isArray(projects)) throw new Error("Неверный формат каталога");
     if (projects.length === 0) {
-      status.textContent = "Проектов пока нет.";
+      status.textContent = "Проектов пока нет";
       return;
     }
 
@@ -42,6 +42,6 @@
   }
 
   loadCatalog().catch(() => {
-    status.textContent = "Не удалось загрузить список проектов.";
+    status.textContent = "Не удалось загрузить список проектов";
   });
 })();

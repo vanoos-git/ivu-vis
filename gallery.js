@@ -25,8 +25,8 @@ export function initViewer(gallery, frames) {
 
   function updateHint() {
     hint.textContent = compact.matches
-      ? "Разведите пальцы, чтобы увеличить. Перемещайте фото одним пальцем; свайп в сторону листает."
-      : "Нажмите на левую или правую половину экрана, чтобы листать. Для закрытия нажмите ×.";
+      ? "Разведите пальцы, чтобы увеличить. Перемещайте фото одним пальцем; свайп в сторону листает"
+      : "Нажмите на левую или правую половину экрана, чтобы листать. Для закрытия нажмите ×";
   }
 
   function announceImage(index, frame) {
@@ -98,7 +98,7 @@ export function initViewer(gallery, frames) {
       await incoming.decode();
     } catch {
       if (!incoming.naturalWidth) {
-        announcement.textContent = "Не удалось загрузить изображение «" + frame.alt + "».";
+        announcement.textContent = "Не удалось загрузить изображение «" + frame.alt + "»";
         return;
       }
     }
