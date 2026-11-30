@@ -30,6 +30,9 @@
   .peniki-mobile { display: block; }
 }
 html.v2-mobile-page { scroll-snap-type: y proximity; scrollbar-width: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html.v2-mobile-page { scroll-behavior: smooth; }
+}
 @media (min-height: 40rem) {
   html.v2-mobile-page { scroll-snap-type: y mandatory; }
   .v2-mobile-page .v2-screen {
