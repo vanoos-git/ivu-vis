@@ -138,7 +138,8 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
 .v2-cover-main img { left: 0; }
 .v2-cover-strip img { right: 0; }
 .v2-cover-note { display: flex; justify-content: space-between; align-items: flex-start; padding-top: calc(10 * var(--v)); border-top: 1px solid var(--accent); font: clamp(20px, 7.4cqw, 33px)/1.13 var(--serif); }
-.v2-cover-note span:last-child { text-align: right; padding-top: 4px; }
+.v2-cover-note > span:nth-child(2) { text-align: right; padding-top: 4px; }
+.v2-cover-desktop-count { display: none; }
 .v2-cover-note b { display: block; color: var(--accent); font: bold clamp(19px, 6.67cqw, 28px)/1 var(--sans); }
 .v2-cover-note small { display: block; margin-top: 4px; text-transform: uppercase; color: var(--secondary); font: bold 9px/1 var(--sans); }
 .v2-chapter-title { z-index: 1; }
@@ -217,6 +218,111 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
   }
   .v2-room-view { height: max(100dvh, 40rem); }
 }
+
+@media (min-width: 1024px) {
+  .peniki-v2 {
+    --desktop-width: min(93%, 112rem);
+    --desktop-gap: clamp(12px, 1.4vw, 26px);
+  }
+
+  .v2-overview-page .v2-intro {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: auto minmax(min-content, 1fr) auto clamp(8px, 8svh, 120px) auto;
+    gap: clamp(12px, 2svh, 24px) var(--desktop-gap);
+    width: var(--desktop-width);
+    max-width: none;
+    height: auto;
+    min-height: 100svh;
+    padding-block: clamp(12px, 2svh, 28px) 0;
+  }
+
+  .v2-intro > :is(.v2-header, .v2-placed, .v2-chapter-footer),
+  .v2-room-view > :is(.v2-header, .v2-placed) {
+    position: relative;
+    inset: auto;
+    width: auto;
+    height: auto;
+    min-width: 0;
+  }
+
+  .v2-intro > .v2-header { grid-area: 1 / 1 / 2 / -1; }
+  .v2-intro .v2-top,
+  .v2-room-view .v2-top { min-height: 44px; }
+  .v2-intro .v2-meta,
+  .v2-room-view .v2-meta { padding-block-start: 10px; }
+
+  .v2-screen.v2-intro .v2-cover-title {
+    grid-area: 2 / 1 / 3 / 6;
+    align-self: end;
+    font-size: clamp(30px, 3.65vw, 65px);
+    overflow-wrap: anywhere;
+  }
+
+  .v2-intro .v2-cover-title strong {
+    font-size: clamp(50px, 6.7vw, 136px);
+    margin-inline-start: 0;
+  }
+
+  .v2-intro > .v2-cover-image {
+    grid-area: 2 / 6 / 5 / -1;
+    min-height: 310px;
+    contain: size;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .v2-intro .v2-cover-main { position: static; width: auto; height: auto; }
+  .v2-intro .v2-cover-main img {
+    position: static;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center right;
+  }
+  .v2-intro .v2-cover-strip, .v2-intro .v2-cover-footer-count { display: none; }
+
+  .v2-intro > .v2-cover-note {
+    grid-area: 3 / 1 / 4 / 6;
+    display: grid;
+    grid-template-columns: max-content max-content;
+    justify-content: start;
+    gap: clamp(14px, 2.5svh, 32px) clamp(20px, 3vw, 54px);
+    padding-block-start: clamp(12px, 2svh, 25px);
+    font-size: clamp(22px, 2.1vw, 37px);
+  }
+
+  .v2-intro .v2-cover-note > :first-child { grid-column: 1 / -1; }
+  .v2-intro .v2-cover-note > span:nth-child(2) { text-align: left; padding-top: 0; }
+  .v2-intro .v2-cover-desktop-count { display: block; }
+  .v2-intro > .v2-chapter-footer { grid-area: 5 / 1 / 6 / -1; }
+
+  .peniki-overview .v2-screen:not(.v2-intro) {
+    max-width: min(var(--desktop-width), clamp(580px, 88svh, 1200px));
+  }
+  .peniki-overview .v2-screen:is(.v2-laundry, .v2-wardrobe) {
+    max-width: min(var(--desktop-width), clamp(520px, 68svh, 1000px));
+  }
+  .peniki-overview .v2-living-hero { top: calc(233 * var(--v)); height: calc(305 * var(--v)); }
+  .peniki-overview .v2-living-hero img { object-position: center; }
+
+  .peniki-v2 .v2-room-view {
+    container-type: inline-size;
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    gap: clamp(10px, 1.8svh, 24px);
+    width: var(--desktop-width);
+    max-width: none;
+    height: max(100svh, 34rem);
+    padding-block: clamp(12px, 2svh, 28px) clamp(8px, 1.5svh, 20px);
+  }
+  .v2-room-view .v2-view-title h1 { font-size: clamp(34px, 4vw, 64px); overflow-wrap: anywhere; }
+  .v2-room-view > .v2-frame-steps { min-height: 44px; }
+  .v2-room-view .v2-frame-info span { padding-top: 10px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .v2-cover-strip { transform: none; transition: none; }
 }

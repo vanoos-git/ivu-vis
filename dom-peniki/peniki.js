@@ -30,7 +30,7 @@ function header(right, leftMeta, rightMeta, back) {
 
 function chapterFooter(index, total, target, frameCount) {
   const label = index === 0 ? "Листайте вниз" : "Прокрутка";
-  const detail = index === 0 ? '<span>' + frameCount + ' кадров</span>' :
+  const detail = index === 0 ? '<span class="v2-cover-footer-count">' + frameCount + ' кадров</span>' :
     '<span class="v2-chapter-segments" aria-label="Глава ' + index + ' из ' + total + '">' +
       Array.from({ length: total }, (_, i) => '<i' + (i < index ? ' class="active"' : '') + '></i>').join("") +
       '</span>';
@@ -43,16 +43,22 @@ function chapterFooter(index, total, target, frameCount) {
 
 function cover(project, rooms) {
   const count = new Set(rooms.flatMap(room => room.frames.map(frame => frame.file))).size;
+  const title = project.title.trim();
+  const locationTitle = /^(.*?)\s+в\s+(.+)$/iu.exec(title);
+  const lead = locationTitle ? locationTitle[1].replace(/^Частный дом$/iu, "Дом") + " в" : "";
+  const headline = locationTitle ? locationTitle[2] : title;
   return '<section class="v2-screen v2-intro" id="intro" aria-labelledby="v2-title">' +
     header("3D-визуализация", "Частный дом", "01 / 01") +
     '<h1 id="v2-title" class="v2-placed v2-cover-title" ' + spot(17, 93, 355, 125) +
-    '><span>Дом в</span><strong>ПЕНИКАХ</strong></h1>' +
+    '>' + (lead ? '<span>' + escape(lead) + '</span>' : '') +
+    '<strong>' + escape(headline.toLocaleUpperCase("ru")) + '</strong></h1>' +
     '<div class="v2-placed v2-cover-image" ' + spot(19, 237, 352, 427) + '>' +
       '<div class="v2-cover-main">' + picture(project.cover, { priority: true }) + '</div>' +
       '<div class="v2-cover-strip" aria-hidden="true">' + picture(project.cover, { priority: true, decorative: true }) + '</div>' +
     '</div><div class="v2-placed v2-cover-note" ' + spot(19, 704, 352, 79) + '>' +
       '<span>Три пространства<br>одного дома</span><span><b>' + number(rooms.length) +
-      '</b><small>Помещения</small></span></div>' +
+      '</b><small>Помещения</small></span><span class="v2-cover-desktop-count"><b>' + count +
+      '</b><small>Кадров</small></span></div>' +
     chapterFooter(0, rooms.length, rooms[0].slug, count) + '</section>';
 }
 
