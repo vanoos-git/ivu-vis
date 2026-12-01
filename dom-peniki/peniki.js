@@ -1,5 +1,6 @@
 const main = document.querySelector("#peniki-content");
 const base = new URL(main.dataset.project, location.href);
+const roomSlug = main.dataset.room || new URLSearchParams(location.search).get("room");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const number = (value) => String(value).padStart(2, "0");
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -15,8 +16,10 @@ function imageURL(frame) {
 }
 
 function picture(frame, { priority = false, decorative = false } = {}) {
-  return '<img src="' + escape(imageURL(frame)) + '" width="' + Number(frame.width) +
-    '" height="' + Number(frame.height) + '" alt="' + escape(decorative ? "" : frame.alt) +
+  const dimensions = frame.width > 0 && frame.height > 0
+    ? ' width="' + Number(frame.width) + '" height="' + Number(frame.height) + '"'
+    : '';
+  return '<img src="' + escape(imageURL(frame)) + '"' + dimensions + ' alt="' + escape(decorative ? "" : frame.alt) +
     '" decoding="async" ' + (priority ? 'fetchpriority="high"' : 'loading="lazy"') + '>';
 }
 
@@ -37,7 +40,7 @@ function chapterFooter(index, total, target, frameCount) {
   const arrow = target ? '<i class="v2-down" aria-hidden="true"></i>' : '';
   const content = '<span>' + label + '</span>' + detail + arrow;
   return '<footer class="v2-chapter-footer">' + (target
-    ? '<a href="#' + target + '">' + content + '</a>'
+    ? '<a href="#' + encodeURIComponent(target) + '">' + content + '</a>'
     : '<div>' + content + '</div>') + '</footer>';
 }
 
@@ -56,59 +59,70 @@ function cover(project, rooms) {
       '<div class="v2-cover-main">' + picture(project.cover, { priority: true }) + '</div>' +
       '<div class="v2-cover-strip" aria-hidden="true">' + picture(project.cover, { priority: true, decorative: true }) + '</div>' +
     '</div><div class="v2-placed v2-cover-note" ' + spot(19, 704, 352, 79) + '>' +
-      '<span>Три пространства<br>одного дома</span><span><b>' + number(rooms.length) +
+      '<span>' + (rooms.length === 3 ? 'Три пространства' : 'Пространства') + '<br>одного дома</span><span><b>' + number(rooms.length) +
       '</b><small>Помещения</small></span><span class="v2-cover-desktop-count"><b>' + count +
       '</b><small>Кадров</small></span></div>' +
-    chapterFooter(0, rooms.length, rooms[0].slug, count) + '</section>';
+    chapterFooter(0, rooms.length, rooms[0]?.slug, count) + '</section>';
 }
 
 const placed = (tag, cls, geometry, content) =>
   '<' + tag + ' class="v2-placed ' + cls + '" ' + spot(...geometry) + '>' + content + '</' + tag + '>';
 
+const mobileChapterGeometry = {
+  living: { title: [19, 174, 352, 60], number: [15, 89, 160, 116], hero: [0, 245, 390, 293], cta: [19, 752, 232, 27] },
+  laundry: { title: [19, 178, 352, 60], number: [18, 98, 150, 86], hero: [102, 243, 288, 463], cta: [19, 752, 352, 27] },
+  wardrobe: { title: [17, 92, 354, 50], number: [19, 19, 160, 116], hero: [0, 187, 284, 531], cta: [19, 757, 352, 27] }
+};
+
+function mobileChapterDetails(room, pageNumber, frameCount) {
+  if (room.layout === "laundry") {
+    return placed("div", "v2-vertical", [83, 243, 1, 463], "") +
+      placed("p", "v2-detail", [19, 259, 63, 45], "Свет<br>в нише") +
+      placed("p", "v2-laundry-count", [19, 646, 60, 59], '01<small>/ ' + frameCount + '</small>') +
+      placed("p", "v2-laundry-caption", [19, 718, 352, 24], "Из одного материала рождается пространство");
+  }
+  if (room.layout === "wardrobe") {
+    return placed("p", "v2-detail", [19, 146, 352, 17], pageNumber + " / Хранение") +
+      placed("div", "v2-photo v2-wardrobe-detail", [284, 187, 106, 262], picture(room.hero, { decorative: true })) +
+      placed("aside", "v2-wardrobe-note", [288, 467, 86, 145],
+        '<b>' + pageNumber + '</b><span>Слои<br><small>хранения</small></span><small>Три<br>ракурса</small>') +
+      placed("p", "v2-wardrobe-caption", [19, 723, 352, 28], "Один дом. Три пространства");
+  }
+  const phrase = room.teaser.map(escape);
+  return placed("div", "v2-vertical", [257, 538, 1, 238], "") +
+    placed("p", "v2-living-phrase", [19, 563, 225, 110], phrase[0] +
+      (phrase[1] ? '<br><span>' + phrase[1] + '</span>' : '')) +
+    placed("p", "v2-detail", [274, 553, 105, 40], '01 / ' + frameCount + '<br><small>Ракурс</small>') +
+    placed("div", "v2-photo", [276, 598, 114, 172], picture(room.preview)) +
+    placed("p", "v2-living-caption", [19, 723, 230, 23], escape(room.preview.label));
+}
+
 function chapter(room, rooms, index) {
   const n = number(index + 1);
   const count = number(room.frames.length);
-  const title = escape(room.title);
-  const hero = picture(room.frames[0]);
-  const headline = '<h2 id="title-' + room.slug + '">' + title + '</h2>';
+  const slug = escape(room.slug);
+  const headline = '<h2 id="title-' + slug + '">' + escape(room.title) + '</h2>';
   const pageNumber = '<span aria-hidden="true">' + n + '</span>';
-  let blocks;
-  let cta;
-  if (room.layout === "living") {
-    blocks = placed("div", "v2-chapter-title", [19, 174, 352, 60], headline) +
-      placed("div", "v2-big-number", [15, 89, 160, 116], pageNumber) +
-      placed("div", "v2-photo v2-living-hero", [0, 245, 390, 293], hero) +
-      placed("div", "v2-vertical", [257, 538, 1, 238], "") +
-      placed("p", "v2-living-phrase", [19, 563, 225, 110], 'Свет<br><span>и тишина</span>') +
-      placed("p", "v2-detail", [274, 553, 105, 40], '01 / ' + count + '<br><small>Ракурс</small>') +
-      placed("div", "v2-photo v2-living-detail", [276, 598, 114, 172], picture(room.frames[1])) +
-      placed("p", "v2-living-caption", [19, 723, 230, 23], "Встроенное хранение");
-    cta = [19, 752, 232, 27];
-  } else if (room.layout === "laundry") {
-    blocks = placed("div", "v2-big-number", [18, 98, 150, 86], pageNumber) +
-      placed("div", "v2-chapter-title", [19, 178, 352, 60], headline) +
-      placed("div", "v2-photo", [102, 243, 288, 463], hero) +
-      placed("div", "v2-vertical", [83, 243, 1, 463], "") +
-      placed("p", "v2-detail", [19, 259, 63, 45], "Свет<br>в нише") +
-      placed("p", "v2-laundry-count", [19, 646, 60, 59], '01<small>/ ' + count + '</small>') +
-      placed("p", "v2-laundry-caption", [19, 718, 352, 24], "Из одного материала рождается пространство");
-    cta = [19, 752, 352, 27];
-  } else {
-    blocks = '<div class="v2-big-number v2-desktop-number">' + pageNumber + '</div>' +
-      placed("div", "v2-chapter-title", [17, 92, 354, 50], headline) +
-      placed("p", "v2-detail v2-chapter-index", [19, 146, 352, 17], n + " / Хранение") +
-      placed("div", "v2-photo v2-wardrobe-main", [0, 187, 284, 531], hero) +
-      placed("div", "v2-photo v2-wardrobe-detail", [284, 187, 106, 262], picture(room.frames[0], { decorative: true })) +
-      placed("aside", "v2-wardrobe-note", [288, 467, 86, 145],
-        '<b>' + n + '</b><span>Слои<br><small>хранения</small></span><small>Три<br>ракурса</small>') +
-      placed("p", "v2-wardrobe-caption", [19, 723, 352, 28], "Один дом. Три пространства");
-    cta = [19, 757, 352, 27];
-  }
-  return '<section class="v2-screen v2-chapter v2-' + room.layout + '" id="' + room.slug +
-    '" aria-labelledby="title-' + room.slug + '">' +
-    header("Проект / 01", "Пеники", n + " — " + number(rooms.length)) + blocks +
-    '<div class="v2-placed v2-cta" ' + spot(...cta) + '><a href="./' + room.slug +
-    '/">Смотреть ' + room.frames.length + ' ракурса <span aria-hidden="true">↗</span></a></div>' +
+  const geometry = mobileChapterGeometry[room.layout];
+  const heroClass = { living: " v2-living-hero", wardrobe: " v2-wardrobe-main" };
+  const numberClass = "v2-big-number" + (room.layout === "wardrobe" ? " v2-desktop-number" : "");
+  const viewer = room.staticPage ? "./" + encodeURIComponent(room.slug) + "/" : "?" + new URLSearchParams({ room: room.slug });
+  const frames = room.frames.length;
+  const plural = new Intl.PluralRules("ru").select(frames);
+  const frameWord = { one: "ракурс", few: "ракурса" }[plural] || "ракурсов";
+  return '<section class="v2-screen v2-chapter v2-' + room.layout + '" id="' + slug +
+    '" aria-labelledby="title-' + slug + '">' +
+    header("Проект / 01", "Пеники", n + " — " + number(rooms.length)) +
+    placed("div", "v2-chapter-title", geometry.title, headline) +
+    placed("div", numberClass, geometry.number, pageNumber) +
+    placed("div", "v2-photo v2-chapter-hero" + (heroClass[room.layout] || ""), geometry.hero, picture(room.hero)) +
+    '<div class="v2-mobile-details">' + mobileChapterDetails(room, n, count) + '</div>' +
+    '<div class="v2-desktop-copy"><p>' + room.teaser.map((line) => '<span>' + escape(line) + '</span>').join("") +
+    '</p><span class="v2-desktop-frame-count">' + number(room.frames.indexOf(room.hero) + 1) + ' / ' + count +
+    '<small>Ракурс</small></span></div>' +
+    '<div class="v2-photo v2-desktop-preview">' + picture(room.preview, { decorative: room.preview === room.hero }) + '</div>' +
+    '<div class="v2-placed v2-cta" ' + spot(...geometry.cta) + '><a href="' + escape(viewer) +
+    '">Смотреть ' + frames + ' ' + frameWord + ' <span aria-hidden="true">↗</span></a></div>' +
     chapterFooter(index + 1, rooms.length, rooms[index + 1]?.slug) + '</section>';
 }
 
@@ -123,15 +137,16 @@ function mountOverview(project, rooms) {
   }
   addEventListener("scroll", alignCover, { passive: true });
   if (location.hash) {
-    const target = document.getElementById(location.hash.slice(1));
-    target?.scrollIntoView({ behavior: "instant" });
-    target?.querySelector("a")?.focus({ preventScroll: true });
+    const target = rooms.find((room) => new URL("#" + encodeURIComponent(room.slug), base).hash === location.hash);
+    const section = document.getElementById(target?.slug || location.hash.slice(1));
+    section?.scrollIntoView({ behavior: "instant" });
+    section?.querySelector("a")?.focus({ preventScroll: true });
   }
 }
 
 function mountRoom(room, index) {
   const frames = room.frames;
-  const back = new URL("#" + room.slug, base).href;
+  const back = new URL("#" + encodeURIComponent(room.slug), base).href;
   const total = number(frames.length);
   let current = -1;
   let desired = 0;
@@ -170,8 +185,10 @@ function mountRoom(room, index) {
     preload(i);
     const img = new Image();
     img.alt = frame.alt;
-    img.width = frame.width;
-    img.height = frame.height;
+    if (frame.width > 0 && frame.height > 0) {
+      img.width = frame.width;
+      img.height = frame.height;
+    }
     img.draggable = false;
     img.src = imageURL(frame);
     if (current !== -1) {
@@ -234,20 +251,48 @@ function mountRoom(room, index) {
   select(readIndex(), false);
 }
 
+function normalizeFrame(entry, title, index) {
+  const frame = typeof entry === "string" ? { file: entry } : entry;
+  const label = frame.label || "Ракурс " + number(index + 1);
+  return { ...frame, label, alt: frame.alt || title + " — " + label };
+}
+
+function readRooms(project) {
+  return project.groups.flatMap((group, index) => {
+    const config = group.presentation || {};
+    const entries = config.startsWithCover && project.cover ? [project.cover, ...group.images] : group.images;
+    if (!entries.length) return [];
+    const slug = String(config.slug || group.id || group.title).trim().toLowerCase()
+      .replace(/[^\p{L}\p{N}_-]+/gu, "-") || "room-" + (index + 1);
+    const frames = entries.map((frame, i) => normalizeFrame(frame, group.title, i));
+    const hero = frames.find((frame) => frame.file === config.hero) || frames[0];
+    const preview = frames.find((frame) => frame.file === config.preview) ||
+      frames.find((frame) => frame !== hero) || hero;
+    const teaser = Array.isArray(config.teaser) && config.teaser.length ? config.teaser : [group.title];
+    const layout = Object.hasOwn(mobileChapterGeometry, config.layout) ? config.layout : "living";
+    return [{ slug, layout, title: group.title, staticPage: config.staticPage === true, teaser, hero, preview, frames }];
+  });
+}
+
 try {
   const response = await fetch(new URL("project.json", base), { cache: "no-cache" });
   if (!response.ok) throw new Error("HTTP " + response.status);
   const project = await response.json();
-  const rooms = project.groups.filter(group => group.presentation).map(group => ({
-    title: group.title,
-    ...group.presentation,
-    frames: group.presentation.startsWithCover ? [project.cover, ...group.images] : group.images
-  }));
-  if (main.dataset.room) {
-    const index = rooms.findIndex(room => room.slug === main.dataset.room);
+  const rooms = readRooms(project);
+  if (roomSlug) {
+    const index = rooms.findIndex(room => room.slug === roomSlug);
     if (index < 0) throw new Error("Неизвестное помещение");
+    if (!main.dataset.room) {
+      document.body.classList.remove("peniki-overview");
+      document.documentElement.classList.toggle("v2-dark-page", rooms[index].layout === "laundry");
+      document.title = rooms[index].title + " — " + project.title;
+    }
     mountRoom(rooms[index], index);
-  } else mountOverview(project, rooms);
+  } else {
+    if (!project.cover && !rooms.length) throw new Error("Нет визуализаций");
+    const coverFrame = project.cover ? normalizeFrame(project.cover, project.title, 0) : rooms[0].hero;
+    mountOverview({ ...project, cover: coverFrame }, rooms);
+  }
 } catch (error) {
   main.querySelector(".v2-status").textContent = "Не удалось открыть проект. Обновите страницу";
   console.error(error);

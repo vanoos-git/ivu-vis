@@ -143,7 +143,8 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
 .v2-cover-note b { display: block; color: var(--accent); font: bold clamp(19px, 6.67cqw, 28px)/1 var(--sans); }
 .v2-cover-note small { display: block; margin-top: 4px; text-transform: uppercase; color: var(--secondary); font: bold 9px/1 var(--sans); }
 .v2-chapter-title { z-index: 1; }
-.v2-desktop-number { display: none; }
+.v2-mobile-details { display: contents; }
+.v2-desktop-number, .v2-desktop-copy, .v2-desktop-preview { display: none; }
 .v2-chapter-title h2, .v2-view-title h1 { letter-spacing: 0; font: normal clamp(30px, 10cqw, 47px)/1.04 var(--serif); }
 .v2-living .v2-chapter-title h2 { font-size: clamp(35px, 11.54cqw, 55px); }
 .v2-laundry .v2-chapter-title h2 { font-size: clamp(29px, 9.49cqw, 44px); }
@@ -303,6 +304,7 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
   .peniki-overview .v2-chapter {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto;
     gap: clamp(8px, 1.15svh, 18px) var(--desktop-gap);
     width: var(--desktop-width);
     max-width: none;
@@ -333,46 +335,38 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
     grid-area: 2 / 1 / 3 / -1;
     font-size: clamp(68px, min(7vw, 11svh), 140px);
   }
-  .v2-chapter > .v2-chapter-index { display: none; }
-  .v2-chapter .v2-photo { contain: size; }
-  .v2-chapter > .v2-vertical {
-    justify-self: start;
-    width: 1px;
-    margin-inline-start: calc(-.5 * var(--desktop-gap));
+  .v2-chapter > .v2-mobile-details,
+  .v2-chapter-hero.v2-wardrobe-main::after { display: none; }
+  .v2-chapter > .v2-desktop-copy {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(8px, 1.4svh, 16px);
+    grid-area: 4 / 1 / 5 / 5;
+    min-width: 0;
   }
-  .v2-chapter > .v2-cta { grid-area: -3 / 8 / -2 / -1; min-height: 44px; }
-  .v2-chapter > :is(.v2-living-caption, .v2-laundry-caption, .v2-wardrobe-caption) {
-    grid-area: -3 / 1 / -2 / 8;
-    align-self: center;
-    font-size: clamp(14px, 1.1vw, 21px);
+  .v2-desktop-copy p {
+    font: clamp(34px, min(4vw, 6svh), 65px)/1.07 var(--serif);
+    overflow-wrap: anywhere;
   }
-
-  .v2-chapter.v2-living {
-    grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto auto;
+  .v2-desktop-copy p span { display: block; }
+  .v2-desktop-copy p span + span { font-size: .8em; }
+  .v2-desktop-frame-count {
+    color: var(--accent);
+    font: bold 10px/1.75 var(--sans);
+    text-transform: uppercase;
   }
-  .v2-living.v2-chapter > .v2-living-hero { grid-area: 4 / 1 / 7 / 9; }
-  .v2-living.v2-chapter .v2-living-hero img { object-position: center left; }
-  .v2-living.v2-chapter > .v2-vertical { grid-area: 4 / 9 / 7 / 10; }
-  .v2-living.v2-chapter > .v2-living-phrase { grid-area: 4 / 9 / 5 / -1; }
-  .v2-living.v2-chapter > .v2-detail { grid-area: 5 / 9 / 6 / -1; }
-  .v2-living.v2-chapter > .v2-living-detail { grid-area: 6 / 9 / 7 / -1; }
-
-  .v2-chapter.v2-laundry {
-    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto auto;
+  .v2-desktop-frame-count small { display: block; font-size: 9px; }
+  .v2-chapter > .v2-desktop-preview {
+    display: block;
+    grid-area: 5 / 1 / 6 / 5;
+    contain: size;
   }
-  .v2-laundry.v2-chapter > .v2-photo { grid-area: 4 / 5 / 7 / -1; }
-  .v2-laundry.v2-chapter .v2-photo img { object-position: center 44%; }
-  .v2-laundry.v2-chapter > .v2-vertical { grid-area: 4 / 5 / 7 / 6; }
-  .v2-laundry.v2-chapter > .v2-detail { grid-area: 4 / 1 / 5 / 5; }
-  .v2-laundry.v2-chapter > .v2-laundry-count { grid-area: 6 / 1 / 7 / 5; }
-
-  .v2-chapter.v2-wardrobe {
-    grid-template-rows: auto auto auto minmax(0, 1fr) minmax(min-content, .72fr) auto auto;
+  .v2-chapter > .v2-cta { grid-area: 6 / 1 / 7 / 5; min-height: 44px; }
+  .v2-chapter > .v2-chapter-hero {
+    grid-area: 4 / 5 / 7 / -1;
+    contain: size;
   }
-  .v2-wardrobe.v2-chapter > .v2-wardrobe-main { grid-area: 4 / 1 / 6 / 9; }
-  .v2-wardrobe.v2-chapter > .v2-wardrobe-detail { grid-area: 4 / 9 / 5 / -1; }
-  .v2-wardrobe.v2-chapter .v2-wardrobe-detail img { object-position: center 34%; }
-  .v2-wardrobe.v2-chapter > .v2-wardrobe-note { grid-area: 5 / 9 / 6 / -1; }
+  .v2-chapter-hero img { object-fit: contain; }
 
   .peniki-v2 .v2-room-view {
     container-type: inline-size;

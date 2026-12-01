@@ -33,7 +33,12 @@
       "presentation": {
         "slug": "gostinaya",
         "layout": "living",
-        "startsWithCover": true
+        "startsWithCover": true,
+        "staticPage": true,
+        "teaser": [
+          "Свет",
+          "и тишина"
+        ]
       }
     },
     {
@@ -65,7 +70,12 @@
       ],
       "presentation": {
         "slug": "postirochnaya",
-        "layout": "laundry"
+        "layout": "laundry",
+        "staticPage": true,
+        "teaser": [
+          "Свет",
+          "в нише"
+        ]
       }
     },
     {
@@ -98,7 +108,12 @@
       "desktopRow": true,
       "presentation": {
         "slug": "garderobnaya",
-        "layout": "wardrobe"
+        "layout": "wardrobe",
+        "staticPage": true,
+        "teaser": [
+          "Слои",
+          "хранения"
+        ]
       }
     }
   ],
