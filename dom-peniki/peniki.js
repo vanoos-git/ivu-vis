@@ -116,16 +116,16 @@ function chapter(room, rooms, index, projectLabel) {
   return '<section class="v2-screen v2-chapter v2-' + room.layout + '" id="' + slug +
     '" aria-labelledby="title-' + slug + '">' +
     header("Проект / 01", projectLabel, n + " — " + number(rooms.length)) +
-    '<div class="v2-chapter-heading">' + placed("div", "v2-chapter-title", geometry.title, headline) +
+    '<div class="v2-chapter-main"><div class="v2-chapter-heading">' + placed("div", "v2-chapter-title", geometry.title, headline) +
     placed("div", numberClass, geometry.number, pageNumber) + '</div>' +
-    placed("div", "v2-photo v2-chapter-hero" + (heroClass[room.layout] || ""), geometry.hero, picture(room.hero)) +
+    placed("div", "v2-photo v2-chapter-hero" + (heroClass[room.layout] || ""), geometry.hero, picture(room.hero)) + '</div>' +
     '<div class="v2-mobile-details">' + mobileChapterDetails(room, n, count) + '</div>' +
-    '<div class="v2-desktop-copy"><p>' + room.teaser.map((line) => '<span>' + escape(line) + '</span>').join("") +
+    '<div class="v2-chapter-angles"><div class="v2-desktop-copy"><p>' + room.teaser.map((line) => '<span>' + escape(line) + '</span>').join("") +
     '</p><span class="v2-desktop-frame-count">' + number(room.frames.indexOf(room.hero) + 1) + ' / ' + count +
     '<small>Ракурс</small></span></div>' +
     '<div class="v2-photo v2-desktop-preview">' + picture(room.preview, { decorative: room.preview === room.hero }) + '</div>' +
     '<div class="v2-placed v2-cta" ' + spot(...geometry.cta) + '><a href="' + escape(viewer) +
-    '">Смотреть ' + frames + ' ' + frameWord + ' <span aria-hidden="true">↗</span></a></div>' +
+    '">Смотреть ' + frames + ' ' + frameWord + ' <span aria-hidden="true">↗</span></a></div></div>' +
     chapterFooter(index + 1, rooms.length, rooms[index + 1]?.slug) + '</section>';
 }
 
