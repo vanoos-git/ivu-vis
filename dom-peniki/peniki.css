@@ -13,7 +13,7 @@
   background: var(--surface);
 }
 
-.v2-green-page, .v2-screen.v2-laundry {
+.v2-green-page {
   --surface: var(--green);
   --text: var(--ivory);
   --rule: #626659;
@@ -67,7 +67,7 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
   color: var(--text);
   scroll-snap-align: start;
 }
-.peniki-overview .v2-chapter.v2-laundry::before {
+.peniki-overview .v2-chapter.v2-green-page::before {
   content: "";
   position: absolute;
   inset-block: 0;

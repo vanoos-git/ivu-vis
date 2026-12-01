@@ -3,6 +3,7 @@ const base = new URL(main.dataset.project, location.href);
 const roomSlug = main.dataset.room || new URLSearchParams(location.search).get("room");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const number = (value) => String(value).padStart(2, "0");
+const usesGreenTheme = (roomIndex) => roomIndex % 2 === 0;
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[char]);
@@ -113,7 +114,8 @@ function chapter(room, rooms, index, projectLabel) {
   const frames = room.frames.length;
   const plural = new Intl.PluralRules("ru").select(frames);
   const frameWord = { one: "ракурс", few: "ракурса" }[plural] || "ракурсов";
-  return '<section class="v2-screen v2-chapter v2-' + room.layout + '" id="' + slug +
+  const themeClass = usesGreenTheme(index) ? " v2-green-page" : "";
+  return '<section class="v2-screen v2-chapter v2-' + room.layout + themeClass + '" id="' + slug +
     '" aria-labelledby="title-' + slug + '">' +
     header("Проект / 01", projectLabel, n + " — " + number(rooms.length)) +
     '<div class="v2-chapter-main"><div class="v2-chapter-heading">' + placed("div", "v2-chapter-title", geometry.title, headline) +
@@ -287,9 +289,11 @@ try {
   if (roomSlug) {
     const index = rooms.findIndex(room => room.slug === roomSlug);
     if (index < 0) throw new Error("Неизвестное помещение");
+    const root = document.documentElement;
+    root.classList.toggle("v2-green-page", usesGreenTheme(index));
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--surface").trim();
     if (!main.dataset.room) {
       document.body.classList.remove("peniki-overview");
-      document.documentElement.classList.toggle("v2-green-page", rooms[index].layout === "laundry");
       document.title = rooms[index].title + " — " + project.title;
     }
     mountRoom(rooms[index], index, title.label);
