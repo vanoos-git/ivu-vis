@@ -71,10 +71,11 @@ function chapter(room, rooms, index) {
   const title = escape(room.title);
   const hero = picture(room.frames[0]);
   const headline = '<h2 id="title-' + room.slug + '">' + title + '</h2>';
+  const desktopIndex = '<p class="v2-chapter-index v2-desktop-index">' + n + '</p>';
   let blocks;
   let cta;
   if (room.layout === "living") {
-    blocks = placed("div", "v2-chapter-title", [19, 174, 352, 60], headline) +
+    blocks = placed("div", "v2-chapter-title", [19, 174, 352, 60], headline) + desktopIndex +
       placed("div", "v2-big-number", [15, 89, 160, 116], '<span aria-hidden="true">' + n + '</span>') +
       placed("div", "v2-photo v2-living-hero", [0, 245, 390, 293], hero) +
       placed("div", "v2-vertical", [257, 538, 1, 238], "") +
@@ -85,7 +86,7 @@ function chapter(room, rooms, index) {
     cta = [19, 752, 232, 27];
   } else if (room.layout === "laundry") {
     blocks = placed("div", "v2-big-number", [18, 98, 150, 86], '<span aria-hidden="true">' + n + '</span>') +
-      placed("div", "v2-chapter-title", [19, 178, 352, 60], headline) +
+      placed("div", "v2-chapter-title", [19, 178, 352, 60], headline) + desktopIndex +
       placed("div", "v2-photo", [102, 243, 288, 463], hero) +
       placed("div", "v2-vertical", [83, 243, 1, 463], "") +
       placed("p", "v2-detail", [19, 259, 63, 45], "Свет<br>в нише") +
@@ -94,7 +95,7 @@ function chapter(room, rooms, index) {
     cta = [19, 752, 352, 27];
   } else {
     blocks = placed("div", "v2-chapter-title", [17, 92, 354, 50], headline) +
-      placed("p", "v2-detail", [19, 146, 352, 17], n + " / Хранение") +
+      placed("p", "v2-detail v2-chapter-index", [19, 146, 352, 17], n + " / Хранение") +
       placed("div", "v2-photo v2-wardrobe-main", [0, 187, 284, 531], hero) +
       placed("div", "v2-photo v2-wardrobe-detail", [284, 187, 106, 262], picture(room.frames[0], { decorative: true })) +
       placed("aside", "v2-wardrobe-note", [288, 467, 86, 145],
