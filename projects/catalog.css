@@ -3,7 +3,7 @@
   border-block-start: 1px solid #34352e;
 }
 
-.catalog-status { margin: 0 0 18px; color: #c5c5b6; }
+.catalog-status { margin: 0 0 18px; color: var(--text); }
 .catalog [hidden] { display: none; }
 
 .catalog-list {
@@ -83,7 +83,7 @@
 
 .project-copy { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .project-name { font-size: 1.2rem; font-weight: 650; line-height: 1.2; }
-.project-subtitle { color: #c2c3b4; font-size: .875rem; line-height: 1.35; }
+.project-subtitle { color: var(--text); font-size: .875rem; line-height: 1.35; }
 
 @media (prefers-reduced-motion: reduce) {
   .project-link { transition: none; }
