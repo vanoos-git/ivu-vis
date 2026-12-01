@@ -1,10 +1,10 @@
-.peniki-v2 {
-  --cream: #eeEae1;
-  --ink: #26251f;
-  --brown: #916f56;
-  --linen: #d7d0c1;
-  --muted: #706d64;
+:root {
   --dark: #242721;
+  color-scheme: dark;
+  background: var(--dark);
+}
+
+.peniki-v2 {
   --ivory: #f6f2e8;
   --dark-number: #757a6b;
   --dark-rule: #626659;
@@ -15,13 +15,12 @@
   --serif: Georgia, "Times New Roman", serif;
   --sans: Arial, Helvetica, sans-serif;
   margin: 0;
-  color-scheme: light;
-  background: var(--cream);
-  color: var(--ink);
+  background: var(--dark);
+  color: var(--ivory);
   font: 16px var(--sans);
 }
 
-html:has(.peniki-overview) { background: #eeeae1; color-scheme: light; overflow-x: clip; }
+html:has(.peniki-overview) { overflow-x: clip; }
 html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
 @media (prefers-reduced-motion: no-preference) {
   html.v2-overview-page { scroll-behavior: smooth; }
@@ -35,7 +34,6 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
     scroll-snap-stop: always;
   }
 }
-.v2-dark-page, .v2-dark-page .peniki-v2 { background: #242721; color: #f6f2e8; color-scheme: dark; }
 .peniki-v2 *, .peniki-v2 *::before, .peniki-v2 *::after { box-sizing: border-box; }
 .peniki-v2 [hidden] { display: none !important; }
 .peniki-v2 h1, .peniki-v2 h2, .peniki-v2 p { margin: 0; }
@@ -52,23 +50,13 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
   height: max(100vh, 39rem);
   height: max(100svh, 39rem);
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
-  background: var(--cream);
-  color: var(--ink);
-  --rule: var(--muted);
-  --secondary: var(--muted);
-  --accent: var(--brown);
-  --cta-rule: var(--brown);
-  --chapter-inactive: var(--muted);
-  scroll-snap-align: start;
-}
-.v2-screen.v2-laundry {
   background: var(--dark);
-  color: var(--ivory);
   --rule: var(--dark-rule);
   --secondary: var(--dark-muted);
   --accent: var(--accent-line-dark);
   --cta-rule: var(--dark-link-rule);
   --chapter-inactive: var(--dark-rule);
+  scroll-snap-align: start;
 }
 .v2-room-view { max-width: 45rem; margin-inline: auto; }
 .v2-placed,
@@ -148,8 +136,8 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
 .v2-chapter-title h2, .v2-view-title h1 { letter-spacing: 0; font: normal clamp(30px, 10cqw, 47px)/1.04 var(--serif); }
 .v2-living .v2-chapter-title h2 { font-size: clamp(35px, 11.54cqw, 55px); }
 .v2-laundry .v2-chapter-title h2 { font-size: clamp(29px, 9.49cqw, 44px); }
-.v2-big-number { color: var(--linen); font: bold clamp(68px, 27.18cqw, 118px)/1 var(--sans); }
-.v2-laundry .v2-big-number { color: var(--dark-number); font-size: clamp(57px, 20cqw, 93px); }
+.v2-big-number { color: var(--dark-number); font: bold clamp(68px, 27.18cqw, 118px)/1 var(--sans); }
+.v2-laundry .v2-big-number { font-size: clamp(57px, 20cqw, 93px); }
 .v2-photo img, .v2-stage img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .v2-photo { overflow: hidden; }
 .v2-living-hero img, .v2-stage img { object-fit: contain; }
@@ -164,7 +152,7 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
 .v2-wardrobe-caption { font: 17px/1.15 var(--serif); }
 .v2-laundry-count { font: bold 28px/1 var(--sans); }
 .v2-laundry-count small { display: block; font-size: 12px; margin-top: 6px; color: var(--dark-small); }
-.v2-wardrobe-main::after { content: ""; position: absolute; inset: 0 calc(8 * var(--u)) 0 auto; border-left: 1px solid var(--cream); }
+.v2-wardrobe-main::after { content: ""; position: absolute; inset: 0 calc(8 * var(--u)) 0 auto; border-left: 1px solid var(--rule); }
 .v2-wardrobe-note > * { display: block; }
 .v2-wardrobe-note b { color: var(--accent); font: normal clamp(30px,10.25cqw,43px)/1.1 var(--serif); margin-bottom: 7px; }
 .v2-wardrobe-note span { text-transform: uppercase; font: bold 12px/1.35 var(--sans); padding-bottom: 5px; border-bottom: 1px solid var(--accent); }
@@ -209,14 +197,6 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
     max-width: clamp(390px, 46.21vh, 540px);
     max-width: clamp(390px, 46.21dvh, 540px);
     margin-inline: auto;
-  }
-  .peniki-overview .v2-laundry::before {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    inset-inline: calc((100% - 100vw) / 2);
-    z-index: -1;
-    background: var(--dark);
   }
   .v2-room-view { height: max(100dvh, 40rem); }
 }
