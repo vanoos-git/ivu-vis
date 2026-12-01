@@ -1,21 +1,30 @@
 :root {
-  --dark: #242721;
+  --surface: #302a26;
+  --number: #8d7e71;
+  --rule: #75685d;
+  --secondary: #b4a79a;
+  --accent: #c4a790;
+  --cta-rule: #958270;
   color-scheme: dark;
-  background: var(--dark);
+  background: var(--surface);
+}
+
+.v2-green-page, .v2-screen.v2-laundry {
+  --surface: #242721;
+  --number: #757a6b;
+  --rule: #626659;
+  --secondary: #9ba091;
+  --accent: #b19f80;
+  --cta-rule: #858a7c;
 }
 
 .peniki-v2 {
   --ivory: #f6f2e8;
-  --dark-number: #757a6b;
-  --dark-rule: #626659;
-  --dark-link-rule: #858a7c;
-  --accent-line-dark: #b19f80;
-  --dark-muted: #9ba091;
   --dark-small: #c2c2b4;
   --serif: Georgia, "Times New Roman", serif;
   --sans: Arial, Helvetica, sans-serif;
   margin: 0;
-  background: var(--dark);
+  background: var(--surface);
   color: var(--ivory);
   font: 16px var(--sans);
 }
@@ -50,13 +59,16 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
   height: max(100vh, 39rem);
   height: max(100svh, 39rem);
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
-  background: var(--dark);
-  --rule: var(--dark-rule);
-  --secondary: var(--dark-muted);
-  --accent: var(--accent-line-dark);
-  --cta-rule: var(--dark-link-rule);
-  --chapter-inactive: var(--dark-rule);
+  background: var(--surface);
   scroll-snap-align: start;
+}
+.peniki-overview .v2-chapter.v2-laundry::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline: calc((100% - 100vw) / 2);
+  z-index: -1;
+  background: var(--surface);
 }
 .v2-room-view { max-width: 45rem; margin-inline: auto; }
 .v2-placed,
@@ -114,7 +126,7 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
 .v2-down { width: 1px; height: 16px; background: currentColor; position: relative; margin-inline: 4px; }
 .v2-down::after { content: ""; position: absolute; bottom: 0; left: -2px; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg); }
 .v2-chapter-segments { display: flex; gap: calc(10 * var(--u)); }
-.v2-chapter-segments i { width: calc(35 * var(--u)); height: 2px; background: var(--chapter-inactive); }
+.v2-chapter-segments i { width: calc(35 * var(--u)); height: 2px; background: var(--rule); }
 .v2-chapter-segments .active { background: currentColor; }
 .v2-screen .v2-cover-title { color: inherit; font: 400 clamp(28px, 9.75cqw, 47px)/1.05 var(--serif); letter-spacing: 0; }
 .v2-cover-title strong { display: block; margin: 7px 0 0 -4px; font: bold clamp(41px, 16.67cqw, 85px)/1 var(--sans); }
@@ -136,7 +148,7 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
 .v2-chapter-title h2, .v2-view-title h1 { letter-spacing: 0; font: normal clamp(30px, 10cqw, 47px)/1.04 var(--serif); }
 .v2-living .v2-chapter-title h2 { font-size: clamp(35px, 11.54cqw, 55px); }
 .v2-laundry .v2-chapter-title h2 { font-size: clamp(29px, 9.49cqw, 44px); }
-.v2-big-number { color: var(--dark-number); font: bold clamp(68px, 27.18cqw, 118px)/1 var(--sans); }
+.v2-big-number { color: var(--number); font: bold clamp(68px, 27.18cqw, 118px)/1 var(--sans); }
 .v2-laundry .v2-big-number { font-size: clamp(57px, 20cqw, 93px); }
 .v2-photo img, .v2-stage img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .v2-photo { overflow: hidden; }

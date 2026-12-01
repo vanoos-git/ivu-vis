@@ -289,6 +289,7 @@ try {
     if (index < 0) throw new Error("Неизвестное помещение");
     if (!main.dataset.room) {
       document.body.classList.remove("peniki-overview");
+      document.documentElement.classList.toggle("v2-green-page", rooms[index].layout === "laundry");
       document.title = rooms[index].title + " — " + project.title;
     }
     mountRoom(rooms[index], index, title.label);
