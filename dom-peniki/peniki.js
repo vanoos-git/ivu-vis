@@ -113,8 +113,8 @@ function chapter(room, rooms, index) {
   return '<section class="v2-screen v2-chapter v2-' + room.layout + '" id="' + slug +
     '" aria-labelledby="title-' + slug + '">' +
     header("Проект / 01", "Пеники", n + " — " + number(rooms.length)) +
-    placed("div", "v2-chapter-title", geometry.title, headline) +
-    placed("div", numberClass, geometry.number, pageNumber) +
+    '<div class="v2-chapter-heading">' + placed("div", "v2-chapter-title", geometry.title, headline) +
+    placed("div", numberClass, geometry.number, pageNumber) + '</div>' +
     placed("div", "v2-photo v2-chapter-hero" + (heroClass[room.layout] || ""), geometry.hero, picture(room.hero)) +
     '<div class="v2-mobile-details">' + mobileChapterDetails(room, n, count) + '</div>' +
     '<div class="v2-desktop-copy"><p>' + room.teaser.map((line) => '<span>' + escape(line) + '</span>').join("") +
