@@ -279,6 +279,11 @@ function readRooms(project) {
   });
 }
 
+const root = document.documentElement;
+root.classList.add("v2-page-loading");
+const releaseTransition = () => root.classList.remove("v2-page-loading");
+// Let the previous page stay visible briefly while the new layout is built from JSON.
+const transitionTimeout = setTimeout(releaseTransition, 1000);
 try {
   const response = await fetch(new URL("project.json", base), { cache: "no-cache" });
   if (!response.ok) throw new Error("HTTP " + response.status);
@@ -301,4 +306,7 @@ try {
 } catch (error) {
   main.querySelector(".v2-status").textContent = "Не удалось открыть проект. Обновите страницу";
   console.error(error);
+} finally {
+  clearTimeout(transitionTimeout);
+  releaseTransition();
 }
