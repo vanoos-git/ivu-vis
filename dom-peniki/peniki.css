@@ -302,6 +302,10 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
   .v2-intro > .v2-chapter-footer { grid-area: 5 / 1 / 6 / -1; }
 
   .peniki-overview .v2-chapter {
+    --copy-start: 1;
+    --copy-end: 7;
+    --hero-start: 7;
+    --hero-end: -1;
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
@@ -310,6 +314,12 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
     max-width: none;
     height: max(100svh, 42rem);
     padding-block: clamp(12px, 2svh, 28px) 0;
+  }
+  .peniki-overview .v2-chapter:nth-child(even of .v2-chapter) {
+    --copy-start: 7;
+    --copy-end: -1;
+    --hero-start: 1;
+    --hero-end: 7;
   }
   .v2-chapter > :is(.v2-header, .v2-placed, .v2-chapter-footer),
   .v2-chapter-heading > .v2-placed {
@@ -327,7 +337,7 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
     justify-self: start;
     width: 1px;
     margin-inline-start: calc((var(--desktop-gap) + 1px) / -2);
-    background: var(--rule);
+    border-inline-start: 1px solid var(--rule);
     pointer-events: none;
   }
   .v2-chapter .v2-top { min-height: 44px; }
@@ -339,7 +349,7 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
     display: flex;
     align-items: baseline;
     gap: clamp(14px, 1.8vw, 36px);
-    grid-area: 2 / 7 / 3 / -1;
+    grid-area: 2 / var(--copy-start) / 3 / var(--copy-end);
     min-width: 0;
   }
   .v2-chapter .v2-chapter-title h2 {
@@ -358,7 +368,7 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
     display: flex;
     flex-direction: column;
     gap: clamp(8px, 1.4svh, 16px);
-    grid-area: 3 / 7 / 4 / -1;
+    grid-area: 3 / var(--copy-start) / 4 / var(--copy-end);
     min-width: 0;
   }
   .v2-desktop-copy p {
@@ -375,12 +385,12 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
   .v2-desktop-frame-count small { display: block; font-size: 9px; }
   .v2-chapter > .v2-desktop-preview {
     display: block;
-    grid-area: 4 / 7 / 5 / -1;
+    grid-area: 4 / var(--copy-start) / 5 / var(--copy-end);
     contain: size;
   }
-  .v2-chapter > .v2-cta { grid-area: 5 / 7 / 6 / -1; min-height: 44px; }
+  .v2-chapter > .v2-cta { grid-area: 5 / var(--copy-start) / 6 / var(--copy-end); min-height: 44px; }
   .v2-chapter > .v2-chapter-hero {
-    grid-area: 2 / 1 / 6 / 7;
+    grid-area: 2 / var(--hero-start) / 6 / var(--hero-end);
     contain: size;
   }
   .v2-chapter-hero img { object-fit: contain; }
