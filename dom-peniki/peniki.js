@@ -27,7 +27,7 @@ function header(right, leftMeta, rightMeta, back) {
   return '<header class="v2-header"><div class="v2-top">' +
     (back ? '<a href="' + escape(back) + '"><span aria-hidden="true">←</span> К проекту</a><b class="v2-brand">IVU</b>' :
       '<b class="v2-brand">IVU</b><span>' + right + '</span>') +
-    '</div><div class="v2-meta"><span>' + leftMeta + '</span><span class="v2-meta-right">' +
+    '</div><div class="v2-meta"><span>' + escape(leftMeta) + '</span><span class="v2-meta-right">' +
     rightMeta + '</span></div></header>';
 }
 
@@ -44,12 +44,15 @@ function chapterFooter(index, total, target, frameCount) {
     : '<div>' + content + '</div>') + '</footer>';
 }
 
-function cover(project, rooms) {
-  const count = new Set(rooms.flatMap(room => room.frames.map(frame => frame.file))).size;
-  const title = project.title.trim();
+function projectTitleParts(title) {
   const locationTitle = /^(.*?)\s+в\s+(.+)$/iu.exec(title);
   const lead = locationTitle ? locationTitle[1].replace(/^Частный дом$/iu, "Дом") + " в" : "";
   const headline = locationTitle ? locationTitle[2] : title;
+  return { lead, headline, label: [lead, headline].filter(Boolean).join(" ") };
+}
+
+function cover(project, rooms, { lead, headline }) {
+  const count = new Set(rooms.flatMap(room => room.frames.map(frame => frame.file))).size;
   return '<section class="v2-screen v2-intro" id="intro" aria-labelledby="v2-title">' +
     header("3D-визуализация", "Частный дом", "01 / 01") +
     '<h1 id="v2-title" class="v2-placed v2-cover-title" ' + spot(17, 93, 355, 125) +
@@ -97,7 +100,7 @@ function mobileChapterDetails(room, pageNumber, frameCount) {
     placed("p", "v2-living-caption", [19, 723, 230, 23], escape(room.preview.label));
 }
 
-function chapter(room, rooms, index) {
+function chapter(room, rooms, index, projectLabel) {
   const n = number(index + 1);
   const count = number(room.frames.length);
   const slug = escape(room.slug);
@@ -112,7 +115,7 @@ function chapter(room, rooms, index) {
   const frameWord = { one: "ракурс", few: "ракурса" }[plural] || "ракурсов";
   return '<section class="v2-screen v2-chapter v2-' + room.layout + '" id="' + slug +
     '" aria-labelledby="title-' + slug + '">' +
-    header("Проект / 01", "Пеники", n + " — " + number(rooms.length)) +
+    header("Проект / 01", projectLabel, n + " — " + number(rooms.length)) +
     '<div class="v2-chapter-heading">' + placed("div", "v2-chapter-title", geometry.title, headline) +
     placed("div", numberClass, geometry.number, pageNumber) + '</div>' +
     placed("div", "v2-photo v2-chapter-hero" + (heroClass[room.layout] || ""), geometry.hero, picture(room.hero)) +
@@ -126,8 +129,9 @@ function chapter(room, rooms, index) {
     chapterFooter(index + 1, rooms.length, rooms[index + 1]?.slug) + '</section>';
 }
 
-function mountOverview(project, rooms) {
-  main.innerHTML = cover(project, rooms) + rooms.map((room, index) => chapter(room, rooms, index)).join("");
+function mountOverview(project, rooms, title) {
+  main.innerHTML = cover(project, rooms, title) +
+    rooms.map((room, index) => chapter(room, rooms, index, title.label)).join("");
   document.documentElement.classList.add("v2-overview-page");
   const intro = main.querySelector("#intro");
   function alignCover() {
@@ -144,7 +148,7 @@ function mountOverview(project, rooms) {
   }
 }
 
-function mountRoom(room, index) {
+function mountRoom(room, index, projectLabel) {
   const frames = room.frames;
   const back = new URL("#" + encodeURIComponent(room.slug), base).href;
   const total = number(frames.length);
@@ -153,7 +157,7 @@ function mountRoom(room, index) {
   let swipe = null;
   let revision = 0;
   main.innerHTML = '<article class="v2-screen v2-room-view v2-' + room.layout + '">' +
-    header("", "Пеники / " + number(index + 1), "", back) +
+    header("", projectLabel + " / " + number(index + 1), "", back) +
     placed("div", "v2-view-title", [17, 92, 356, 57], '<h1>' + escape(room.title) + '</h1>') +
     placed("div", "v2-stage", [0, 167, 390, 531], "") +
     placed("div", "v2-frame-info", [19, 708, 352, 45],
@@ -278,6 +282,7 @@ try {
   const response = await fetch(new URL("project.json", base), { cache: "no-cache" });
   if (!response.ok) throw new Error("HTTP " + response.status);
   const project = await response.json();
+  const title = projectTitleParts(project.title.trim());
   const rooms = readRooms(project);
   if (roomSlug) {
     const index = rooms.findIndex(room => room.slug === roomSlug);
@@ -287,11 +292,11 @@ try {
       document.documentElement.classList.toggle("v2-dark-page", rooms[index].layout === "laundry");
       document.title = rooms[index].title + " — " + project.title;
     }
-    mountRoom(rooms[index], index);
+    mountRoom(rooms[index], index, title.label);
   } else {
     if (!project.cover && !rooms.length) throw new Error("Нет визуализаций");
     const coverFrame = project.cover ? normalizeFrame(project.cover, project.title, 0) : rooms[0].hero;
-    mountOverview({ ...project, cover: coverFrame }, rooms);
+    mountOverview({ ...project, cover: coverFrame }, rooms, title);
   }
 } catch (error) {
   main.querySelector(".v2-status").textContent = "Не удалось открыть проект. Обновите страницу";
