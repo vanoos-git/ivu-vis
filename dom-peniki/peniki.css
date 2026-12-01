@@ -389,6 +389,10 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
   .v2-room-view .v2-frame-info span { padding-top: 10px; }
 }
 
+@media (min-width: 1024px) and (min-aspect-ratio: 2/1) {
+  .peniki-v2 { --desktop-width: min(82%, 92rem); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .v2-cover-strip { transform: none; transition: none; }
 }
