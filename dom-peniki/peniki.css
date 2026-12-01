@@ -222,7 +222,7 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
 
 @media (min-width: 1024px) {
   .peniki-v2 {
-    --desktop-width: min(93%, 112rem);
+    --desktop-width: min(93%, 100rem);
     --desktop-gap: clamp(12px, 1.4vw, 26px);
   }
 
