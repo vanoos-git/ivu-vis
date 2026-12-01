@@ -80,7 +80,7 @@ function chapter(room, rooms, index) {
       placed("div", "v2-vertical", [257, 538, 1, 238], "") +
       placed("p", "v2-living-phrase", [19, 563, 225, 110], 'Свет<br><span>и тишина</span>') +
       placed("p", "v2-detail", [274, 553, 105, 40], '01 / ' + count + '<br><small>Ракурс</small>') +
-      placed("div", "v2-photo", [276, 598, 114, 172], picture(room.frames[1])) +
+      placed("div", "v2-photo v2-living-detail", [276, 598, 114, 172], picture(room.frames[1])) +
       placed("p", "v2-living-caption", [19, 723, 230, 23], "Встроенное хранение");
     cta = [19, 752, 232, 27];
   } else if (room.layout === "laundry") {
@@ -102,7 +102,7 @@ function chapter(room, rooms, index) {
       placed("p", "v2-wardrobe-caption", [19, 723, 352, 28], "Один дом. Три пространства");
     cta = [19, 757, 352, 27];
   }
-  return '<section class="v2-screen v2-' + room.layout + '" id="' + room.slug +
+  return '<section class="v2-screen v2-chapter v2-' + room.layout + '" id="' + room.slug +
     '" aria-labelledby="title-' + room.slug + '">' +
     header("Проект / 01", "Пеники", n + " — " + number(rooms.length)) + blocks +
     '<div class="v2-placed v2-cta" ' + spot(...cta) + '><a href="./' + room.slug +
