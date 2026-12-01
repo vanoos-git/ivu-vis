@@ -60,8 +60,7 @@ function cover(project, rooms, { lead, headline }) {
     '>' + (lead ? '<span>' + escape(lead) + '</span>' : '') +
     '<strong>' + escape(headline.toLocaleUpperCase("ru")) + '</strong></h1>' +
     '<div class="v2-placed v2-cover-image" ' + spot(19, 237, 352, 427) + '>' +
-      '<div class="v2-cover-main">' + picture(project.cover, { priority: true }) + '</div>' +
-      '<div class="v2-cover-strip" aria-hidden="true">' + picture(project.cover, { priority: true, decorative: true }) + '</div>' +
+      picture(project.cover, { priority: true }) +
     '</div><div class="v2-placed v2-cover-note" ' + spot(19, 704, 352, 79) + '>' +
       '<span>' + (rooms.length === 3 ? 'Три пространства' : 'Пространства') + '<br>одного дома</span><span><b>' + number(rooms.length) +
       '</b><small>Помещения</small></span><span class="v2-cover-desktop-count"><b>' + count +
@@ -108,7 +107,7 @@ function chapter(room, rooms, index, projectLabel) {
   const headline = '<h2 id="title-' + slug + '">' + escape(room.title) + '</h2>';
   const pageNumber = '<span aria-hidden="true">' + n + '</span>';
   const geometry = mobileChapterGeometry[room.layout];
-  const heroClass = { living: " v2-living-hero", wardrobe: " v2-wardrobe-main" };
+  const heroClass = room.layout === "wardrobe" ? " v2-wardrobe-main" : "";
   const numberClass = "v2-big-number" + (room.layout === "wardrobe" ? " v2-desktop-number" : "");
   const viewer = room.staticPage ? "./" + encodeURIComponent(room.slug) + "/" : "?" + new URLSearchParams({ room: room.slug });
   const frames = room.frames.length;
@@ -120,7 +119,7 @@ function chapter(room, rooms, index, projectLabel) {
     header("Проект / 01", projectLabel, n + " — " + number(rooms.length)) +
     '<div class="v2-chapter-main"><div class="v2-chapter-heading">' + placed("div", "v2-chapter-title", geometry.title, headline) +
     placed("div", numberClass, geometry.number, pageNumber) + '</div>' +
-    placed("div", "v2-photo v2-chapter-hero" + (heroClass[room.layout] || ""), geometry.hero, picture(room.hero)) + '</div>' +
+    placed("div", "v2-photo v2-chapter-hero" + heroClass, geometry.hero, picture(room.hero)) + '</div>' +
     '<div class="v2-mobile-details">' + mobileChapterDetails(room, n, count) + '</div>' +
     '<div class="v2-chapter-angles"><div class="v2-desktop-copy"><p>' + room.teaser.map((line) => '<span>' + escape(line) + '</span>').join("") +
     '</p><span class="v2-desktop-frame-count">' + number(room.frames.indexOf(room.hero) + 1) + ' / ' + count +
@@ -135,13 +134,6 @@ function mountOverview(project, rooms, title) {
   main.innerHTML = cover(project, rooms, title) +
     rooms.map((room, index) => chapter(room, rooms, index, title.label)).join("");
   document.documentElement.classList.add("v2-overview-page");
-  const intro = main.querySelector("#intro");
-  function alignCover() {
-    if (scrollY < 2) return;
-    intro.classList.add("v2-aligned");
-    removeEventListener("scroll", alignCover);
-  }
-  addEventListener("scroll", alignCover, { passive: true });
   if (location.hash) {
     const target = rooms.find((room) => new URL("#" + encodeURIComponent(room.slug), base).hash === location.hash);
     const section = document.getElementById(target?.slug || location.hash.slice(1));
@@ -165,14 +157,17 @@ function mountRoom(room, index, projectLabel) {
     placed("div", "v2-frame-info", [19, 708, 352, 45],
       '<span aria-live="polite"></span><button type="button">Полный кадр</button>') +
     placed("div", "v2-frame-steps", [19, 747, 352, 42],
-      frames.map((frame, i) => '<button type="button" aria-label="Ракурс ' + number(i + 1) +
-        ': ' + escape(frame.label) + '"></button>').join("")) +
+      '<button class="v2-frame-arrow" type="button" aria-label="Предыдущий ракурс" disabled>←</button>' +
+      '<div class="v2-frame-progress">' + frames.map((frame, i) => '<button type="button" aria-label="Ракурс ' + number(i + 1) +
+        ': ' + escape(frame.label) + '"></button>').join("") + '</div>' +
+      '<button class="v2-frame-arrow" type="button" aria-label="Следующий ракурс" disabled>→</button>') +
     '</article><dialog class="v2-original" aria-label="Полный кадр"><button type="button" aria-label="Закрыть">×</button><img alt=""></dialog>';
   const stage = main.querySelector(".v2-stage");
   const counter = main.querySelector(".v2-meta-right");
   const caption = main.querySelector(".v2-frame-info span");
   const full = main.querySelector(".v2-frame-info button");
-  const steps = [...main.querySelectorAll(".v2-frame-steps button")];
+  const steps = [...main.querySelectorAll(".v2-frame-progress button")];
+  const [previousArrow, nextArrow] = main.querySelectorAll(".v2-frame-arrow");
   const dialog = main.querySelector("dialog");
   const original = dialog.querySelector("img");
   const previews = new Map();
@@ -213,6 +208,8 @@ function mountRoom(room, index, projectLabel) {
         { duration: 425, easing: "ease-in-out" });
     } else stage.append(img);
     current = i;
+    previousArrow.disabled = i === 0;
+    nextArrow.disabled = i === frames.length - 1;
     counter.textContent = number(i + 1) + " / " + total;
     caption.textContent = frame.label;
     steps.forEach((button, position) => button.setAttribute("aria-current", position === i ? "true" : "false"));
@@ -225,6 +222,8 @@ function mountRoom(room, index, projectLabel) {
     preload(i - 1);
     preload(i + 1);
   }
+  previousArrow.addEventListener("click", () => select(desired - 1));
+  nextArrow.addEventListener("click", () => select(desired + 1));
   steps.forEach((button, i) => button.addEventListener("click", () => select(i)));
   addEventListener("popstate", () => select(readIndex(), false));
   function openOriginal() {
@@ -289,9 +288,6 @@ try {
   if (roomSlug) {
     const index = rooms.findIndex(room => room.slug === roomSlug);
     if (index < 0) throw new Error("Неизвестное помещение");
-    const root = document.documentElement;
-    root.classList.toggle("v2-green-page", usesGreenTheme(index));
-    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--surface").trim();
     if (!main.dataset.room) {
       document.body.classList.remove("peniki-overview");
       document.title = rooms[index].title + " — " + project.title;
