@@ -109,6 +109,7 @@ powershell.exe -NoLogo -NoProfile -NonInteractive -Command "$source = [IO.File]:
 exit /b %ERRORLEVEL%
 
 :PowerShell
+param([switch]$LoadFunctionsOnly)
 $ErrorActionPreference = 'Stop';
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false);
 $imageExtensions = '.jpg', '.jpeg', '.jfif', '.png', '.apng', '.webp', '.avif', '.gif', '.svg', '.bmp', '.ico';
@@ -161,7 +162,8 @@ function Get-RoomFolderGroups($project, $config, $coverName, $coverFolder) {
     foreach ($directory in $directories) {
         if ($known.Contains($directory.Name)) { continue }
         $firstImage = Get-ChildItem -LiteralPath $directory.FullName -File |
-            Where-Object Extension -in $imageExtensions | Select-Object -First 1
+            Where-Object { $_.Extension -in $imageExtensions -and
+                -not ($directory.Name -ieq $coverFolder -and $_.Name -ieq $coverName) } | Select-Object -First 1
         if ($firstImage) {
             $id = $directory.Name
             while (-not $ids.Add($id)) { $id = 'room-' + $id }
@@ -179,7 +181,7 @@ function Get-RoomFolderGroups($project, $config, $coverName, $coverFolder) {
             if ($directory.Name -cne $group.folder) { throw "Исправьте регистр имени папки $($group.folder) в project.json." }
             foreach ($file in (Get-ChildItem -LiteralPath $directory.FullName -File | Sort-Object Name)) {
                 if ($file.Extension -in $imageExtensions -and
-                    -not ($group.folder -ieq $coverFolder -and $file.Name -ieq $coverName)) {
+                    -not ($group.presentation.startsWithCover -and $group.folder -ieq $coverFolder -and $file.Name -ieq $coverName)) {
                     $files.Add($file.Name, $file)
                 }
             }
@@ -255,6 +257,8 @@ function Get-RouteUpdate($project, $config, $group, $template, $coverName, $cove
             Content = $html; Message = "Собрана страница $canonical" }
     }
 }
+
+if ($LoadFunctionsOnly) { return }
 
 try {
     $root = $env:IVU_SYNC_ROOT;
