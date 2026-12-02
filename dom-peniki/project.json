@@ -2,9 +2,19 @@
   "title": "Частный дом в Пениках",
   "subtitle": "3D-визуализация интерьера",
   "description": "Визуализация интерьера частного дома в Пениках",
+  "presentation": {
+    "type": "3D-визуализация",
+    "cover": {
+      "lead": "Дом в",
+      "headline": "Пениках",
+      "category": "Частный дом",
+      "caption": ["Три пространства", "одного дома"]
+    }
+  },
   "groups": [
     {
       "id": "Guestroom",
+      "folder": "gostinaya",
       "title": "Гостиная",
       "caption": "Рабочий стол встроен в систему хранения рядом с зоной отдыха",
       "images": [
@@ -31,10 +41,8 @@
         }
       ],
       "presentation": {
-        "slug": "gostinaya",
         "layout": "living",
         "startsWithCover": true,
-        "staticPage": true,
         "teaser": [
           "Свет",
           "и тишина"
@@ -43,6 +51,7 @@
     },
     {
       "id": "Laundry",
+      "folder": "postirochnaya",
       "title": "Постирочная",
       "caption": "Встроенное хранение объединяет раковину и подсвеченную нишу для сушки",
       "images": [
@@ -69,9 +78,8 @@
         }
       ],
       "presentation": {
-        "slug": "postirochnaya",
         "layout": "laundry",
-        "staticPage": true,
+        "mobileCaption": "Из одного материала рождается пространство",
         "teaser": [
           "Свет",
           "в нише"
@@ -80,6 +88,7 @@
     },
     {
       "id": "Wardrobe",
+      "folder": "garderobnaya",
       "title": "Гардеробная",
       "caption": "Открытые секции с подсветкой дополняют комод и полки для обуви",
       "images": [
@@ -105,11 +114,11 @@
           "label": "Хранение одежды"
         }
       ],
-      "desktopRow": true,
       "presentation": {
-        "slug": "garderobnaya",
         "layout": "wardrobe",
-        "staticPage": true,
+        "sectionLabel": "Хранение",
+        "mobileCaption": "Один дом. Три пространства",
+        "mobileNote": ["Три", "ракурса"],
         "teaser": [
           "Слои",
           "хранения"
@@ -119,6 +128,7 @@
   ],
   "summary": "Гостиная с рабочей зоной, постирочная и гардеробная. Встроенное хранение объединяет все три помещения",
   "cover": {
+    "folder": "gostinaya",
     "file": "Guestroom002_0000.webp",
     "alt": "Зелёный диван у окна в гостиной",
     "width": 3000,

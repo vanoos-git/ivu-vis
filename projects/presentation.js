@@ -1,4 +1,4 @@
-const main = document.querySelector("#peniki-content");
+const main = document.querySelector("#project-content");
 const base = new URL(main.dataset.project, location.href);
 const roomSlug = main.dataset.room || new URLSearchParams(location.search).get("room");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -13,7 +13,7 @@ function spot(x, y, w, h) {
 }
 
 function imageURL(frame) {
-  return new URL("images/" + encodeURIComponent(frame.file), base).href;
+  return new URL(encodeURIComponent(frame.folder) + "/" + encodeURIComponent(frame.file), base).href;
 }
 
 function picture(frame, { priority = false, decorative = false } = {}) {
@@ -54,24 +54,23 @@ function chapterFooter(index, total, target, frameCount) {
     : '<div>' + content + '</div>') + '</footer>';
 }
 
-function projectTitleParts(title) {
-  const locationTitle = /^(.*?)\s+в\s+(.+)$/iu.exec(title);
-  const lead = locationTitle ? locationTitle[1].replace(/^Частный дом$/iu, "Дом") + " в" : "";
-  const headline = locationTitle ? locationTitle[2] : title;
+function projectTitleParts(project) {
+  const { lead = "", headline = project.title.trim() } = project.presentation?.cover || {};
   return { lead, headline, label: [lead, headline].filter(Boolean).join(" ") };
 }
 
 function cover(project, rooms, { lead, headline }) {
-  const count = new Set(rooms.flatMap(room => room.frames.map(frame => frame.file))).size;
+  const count = new Set(rooms.flatMap(room => room.frames.map(imageURL))).size;
+  const { category = "Проект", caption = [] } = project.presentation?.cover || {};
   return '<section class="v2-screen v2-intro" id="intro" aria-labelledby="v2-title">' +
-    header("3D-визуализация", "Частный дом", "01 / 01") +
+    header(escape(project.presentation?.type || project.subtitle || "Визуализация"), category, "01 / 01") +
     '<h1 id="v2-title" class="v2-placed v2-cover-title" ' + spot(17, 93, 355, 125) +
     '>' + (lead ? '<span>' + escape(lead) + '</span>' : '') +
     '<strong>' + escape(headline.toLocaleUpperCase("ru")) + '</strong></h1>' +
     '<div class="v2-placed v2-cover-image" ' + spot(19, 237, 352, 427) + '>' +
       picture(project.cover, { priority: true }) +
     '</div><div class="v2-placed v2-cover-note" ' + spot(19, 704, 352, 79) + '>' +
-      '<span>' + (rooms.length === 3 ? 'Три пространства' : 'Пространства') + '<br>одного дома</span><span><b>' + number(rooms.length) +
+      '<span>' + caption.map(escape).join("<br>") + '</span><span><b>' + number(rooms.length) +
       '</b><small>Помещения</small></span><span class="v2-cover-desktop-count"><b>' + count +
       '</b><small>Кадров</small></span></div>' +
     chapterFooter(0, rooms.length, rooms[0]?.slug, count) + '</section>';
@@ -87,20 +86,21 @@ const mobileChapterGeometry = {
 };
 
 function mobileChapterDetails(room, pageNumber, frameCount) {
+  const phrase = room.teaser.map(escape);
   if (room.layout === "laundry") {
     return placed("div", "v2-vertical", [83, 243, 1, 463], "") +
-      placed("p", "v2-detail", [19, 259, 63, 45], "Свет<br>в нише") +
+      placed("p", "v2-detail", [19, 259, 63, 45], phrase.join("<br>")) +
       placed("p", "v2-laundry-count", [19, 646, 60, 59], '01<small>/ ' + frameCount + '</small>') +
-      placed("p", "v2-laundry-caption", [19, 718, 352, 24], "Из одного материала рождается пространство");
+      placed("p", "v2-laundry-caption", [19, 718, 352, 24], escape(room.mobileCaption));
   }
   if (room.layout === "wardrobe") {
-    return placed("p", "v2-detail", [19, 146, 352, 17], pageNumber + " / Хранение") +
+    return placed("p", "v2-detail", [19, 146, 352, 17], room.sectionLabel ? pageNumber + " / " + escape(room.sectionLabel) : pageNumber) +
       placed("div", "v2-photo v2-wardrobe-detail", [284, 187, 106, 262], galleryPhoto(room.hero, room, { decorative: true })) +
       placed("aside", "v2-wardrobe-note", [288, 467, 86, 145],
-        '<b>' + pageNumber + '</b><span>Слои<br><small>хранения</small></span><small>Три<br>ракурса</small>') +
-      placed("p", "v2-wardrobe-caption", [19, 723, 352, 28], "Один дом. Три пространства");
+        '<b>' + pageNumber + '</b><span>' + phrase[0] + (phrase.length > 1 ? '<br><small>' + phrase.slice(1).join("<br>") + '</small>' : '') +
+        '</span><small>' + room.mobileNote.map(escape).join("<br>") + '</small>') +
+      placed("p", "v2-wardrobe-caption", [19, 723, 352, 28], escape(room.mobileCaption));
   }
-  const phrase = room.teaser.map(escape);
   return placed("div", "v2-vertical", [257, 538, 1, 238], "") +
     placed("p", "v2-living-phrase", [19, 563, 225, 110], phrase[0] +
       (phrase[1] ? '<br><span>' + phrase[1] + '</span>' : '')) +
@@ -264,26 +264,29 @@ function mountRoom(room, index, projectLabel) {
   select(readIndex(), false);
 }
 
-function normalizeFrame(entry, title, index) {
+function normalizeFrame(entry, title, index, folder = "images") {
   const frame = typeof entry === "string" ? { file: entry } : entry;
   const label = frame.label || "Ракурс " + number(index + 1);
-  return { ...frame, label, alt: frame.alt || title + " — " + label };
+  return { ...frame, folder: frame.folder || folder, label, alt: frame.alt || title + " — " + label };
 }
 
 function readRooms(project) {
-  return project.groups.flatMap((group, index) => {
+  return (project.groups || [{ id: "frames", title: project.title, images: project.images || [] }]).flatMap((group, index) => {
     const config = group.presentation || {};
-    const entries = config.startsWithCover && project.cover ? [project.cover, ...group.images] : group.images;
+    const entries = config.startsWithCover && project.cover
+      ? [normalizeFrame(project.cover, group.title, 0), ...group.images] : group.images;
     if (!entries.length) return [];
-    const slug = String(config.slug || group.id || group.title).trim().toLowerCase()
+    const slug = group.folder || String(config.slug || group.id || group.title).trim().toLowerCase()
       .replace(/[^\p{L}\p{N}_-]+/gu, "-") || "room-" + (index + 1);
-    const frames = entries.map((frame, i) => normalizeFrame(frame, group.title, i));
+    const frames = entries.map((frame, i) => normalizeFrame(frame, group.title, i, group.folder));
     const hero = frames.find((frame) => frame.file === config.hero) || frames[0];
     const preview = frames.find((frame) => frame.file === config.preview) ||
       frames.find((frame) => frame !== hero) || hero;
     const teaser = Array.isArray(config.teaser) && config.teaser.length ? config.teaser : [group.title];
     const layout = Object.hasOwn(mobileChapterGeometry, config.layout) ? config.layout : "living";
-    return [{ slug, layout, title: group.title, staticPage: config.staticPage === true, teaser, hero, preview, frames }];
+    return [{ slug, layout, title: group.title, staticPage: Boolean(group.folder) || config.staticPage === true, teaser,
+      mobileCaption: config.mobileCaption || group.caption || "", sectionLabel: config.sectionLabel || "",
+      mobileNote: config.mobileNote || [], hero, preview, frames }];
   });
 }
 
@@ -297,13 +300,13 @@ try {
   const response = await fetch(new URL("project.json", base), { cache: "no-cache" });
   if (!response.ok) throw new Error("HTTP " + response.status);
   const project = await response.json();
-  const title = projectTitleParts(project.title.trim());
+  const title = projectTitleParts(project);
   const rooms = readRooms(project);
   if (roomSlug) {
     const index = rooms.findIndex(room => room.slug === roomSlug);
     if (index < 0) throw new Error("Неизвестное помещение");
     if (!main.dataset.room) {
-      document.body.classList.remove("peniki-overview");
+      document.body.classList.remove("project-overview");
       document.title = rooms[index].title + " — " + project.title;
     }
     mountRoom(rooms[index], index, title.label);

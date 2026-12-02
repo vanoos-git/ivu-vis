@@ -2,61 +2,21 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#242721">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Визуализация проекта</title>
-  <meta name="description" content="Визуализация проекта">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Визуализация проекта">
-  <meta property="og:description" content="Визуализация проекта">
-  <meta property="og:url" content="">
-  <meta property="og:image" content="">
-  <link rel="canonical" href="../">
-  <link rel="stylesheet" href="../gallery.css?v=8">
-  <link rel="stylesheet" href="../projects/project.css?v=18">
-  <script src="../projects/project.js?v=22" defer></script>
-  <noscript>
-    <style>
-      .project-heading[data-awaiting-title] { display: block; }
-      #project-status[data-loading] { display: none; }
-    </style>
-  </noscript>
+  <script>
+    const url = new URL(location.href);
+    const project = url.searchParams.get("project");
+    if (project?.trim() && project !== "." && project !== ".." && !/[\\/]/.test(project)) {
+      const destination = new URL("../" + encodeURIComponent(project) + "/", url);
+      url.searchParams.delete("project");
+      destination.search = url.search;
+      destination.hash = url.hash;
+      location.replace(destination);
+    }
+  </script>
 </head>
 <body>
-  <main class="project">
-    <header class="project-heading" data-awaiting-title>
-      <div class="project-hero" id="project-hero">
-        <div>
-          <h1 id="project-title">Визуализация проекта</h1>
-          <p class="project-type" id="project-subtitle" hidden></p>
-        </div>
-      </div>
-      <p class="project-summary" id="project-summary" hidden></p>
-    </header>
-
-    <p class="project-status" id="project-status" role="status" data-loading>Загружаем изображения…</p>
-    <section class="mosaic project-mosaic" id="project-mosaic" aria-label="Визуализации проекта" hidden></section>
-    <nav class="project-navigation" id="project-navigation" aria-label="Другие проекты" hidden>
-      <a class="project-navigation-link" id="project-previous" hidden></a>
-      <a class="project-navigation-link" id="project-next" hidden></a>
-    </nav>
-    <footer class="project-footer" id="project-footer" hidden>
-      <p class="project-credit">3D-визуализация</p>
-      <p class="project-footer-studio" id="project-studio" hidden></p>
-      <a id="project-email" hidden></a>
-      <nav class="project-footer-links" id="project-contact-links" aria-label="Ссылки"></nav>
-    </footer>
-    <noscript><p class="project-status">Включите JavaScript, чтобы открыть визуализации</p></noscript>
-  </main>
-
-  <dialog class="viewer" aria-label="Просмотр визуализаций" aria-describedby="viewer-hint">
-    <button class="viewer-control viewer-close" type="button" aria-label="Закрыть просмотр"><span aria-hidden="true">×</span></button>
-    <figure class="viewer-stage" tabindex="-1" autofocus>
-      <img class="viewer-image" alt="" draggable="false">
-      <figcaption class="viewer-hint" id="viewer-hint">Проведите в сторону, чтобы листать. Для закрытия нажмите ×</figcaption>
-    </figure>
-    <span class="viewer-counter" aria-hidden="true">01 / 01</span>
-    <span class="sr-only viewer-announcement" aria-live="polite"></span>
-  </dialog>
+  <a href="../">Открыть каталог проектов</a>
 </body>
 </html>
