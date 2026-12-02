@@ -3,5 +3,10 @@
         "folder":  "dom-peniki",
         "title":  "Частный дом в Пениках",
         "subtitle":  "3D-визуализация интерьера"
+    },
+    {
+        "folder":  "kukhnya-chastnogo-doma",
+        "title":  "Кухня частного дома",
+        "subtitle":  "3D-визуализация"
     }
 ]

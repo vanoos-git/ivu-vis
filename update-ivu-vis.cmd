@@ -177,11 +177,12 @@ function Get-RoomFolderGroups($project, $config, $coverName, $coverFolder) {
     foreach ($group in $groups) {
         $directory = $directories | Where-Object Name -eq $group.folder | Select-Object -First 1
         $files = [Collections.Generic.Dictionary[string,IO.FileInfo]]::new([StringComparer]::OrdinalIgnoreCase)
+        $includesCover = @($group.images | ForEach-Object { if ($_ -is [string]) { $_ } else { $_.file } }) -contains $coverName
         if ($directory) {
             if ($directory.Name -cne $group.folder) { throw "Исправьте регистр имени папки $($group.folder) в project.json." }
             foreach ($file in (Get-ChildItem -LiteralPath $directory.FullName -File | Sort-Object Name)) {
                 if ($file.Extension -in $imageExtensions -and
-                    -not ($group.presentation.startsWithCover -and $group.folder -ieq $coverFolder -and $file.Name -ieq $coverName)) {
+                    -not (($group.presentation.startsWithCover -or -not $includesCover) -and $group.folder -ieq $coverFolder -and $file.Name -ieq $coverName)) {
                     $files.Add($file.Name, $file)
                 }
             }
