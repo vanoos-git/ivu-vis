@@ -24,6 +24,17 @@ function picture(frame, { priority = false, decorative = false } = {}) {
     '" decoding="async" ' + (priority ? 'fetchpriority="high"' : 'loading="lazy"') + '>';
 }
 
+function roomGalleryURL(room) {
+  return room.staticPage ? "./" + encodeURIComponent(room.slug) + "/" : "?" + new URLSearchParams({ room: room.slug });
+}
+
+function galleryPhoto(frame, room, options) {
+  const image = picture(frame, options);
+  if (!room) return image;
+  return '<a class="v2-photo-link" href="' + escape(roomGalleryURL(room)) +
+    '" aria-label="Смотреть ракурсы — ' + escape(room.title) + '">' + image + '</a>';
+}
+
 function header(right, leftMeta, rightMeta, back) {
   return '<header class="v2-header"><div class="v2-top">' +
     (back ? '<a href="' + escape(back) + '"><span aria-hidden="true">←</span> К проекту</a><b class="v2-brand">IVU</b>' :
@@ -54,13 +65,14 @@ function projectTitleParts(title) {
 
 function cover(project, rooms, { lead, headline }) {
   const count = new Set(rooms.flatMap(room => room.frames.map(frame => frame.file))).size;
+  const coverRoom = rooms.find(room => room.frames.some(frame => frame.file === project.cover.file));
   return '<section class="v2-screen v2-intro" id="intro" aria-labelledby="v2-title">' +
     header("3D-визуализация", "Частный дом", "01 / 01") +
     '<h1 id="v2-title" class="v2-placed v2-cover-title" ' + spot(17, 93, 355, 125) +
     '>' + (lead ? '<span>' + escape(lead) + '</span>' : '') +
     '<strong>' + escape(headline.toLocaleUpperCase("ru")) + '</strong></h1>' +
     '<div class="v2-placed v2-cover-image" ' + spot(19, 237, 352, 427) + '>' +
-      picture(project.cover, { priority: true }) +
+      galleryPhoto(project.cover, coverRoom, { priority: true }) +
     '</div><div class="v2-placed v2-cover-note" ' + spot(19, 704, 352, 79) + '>' +
       '<span>' + (rooms.length === 3 ? 'Три пространства' : 'Пространства') + '<br>одного дома</span><span><b>' + number(rooms.length) +
       '</b><small>Помещения</small></span><span class="v2-cover-desktop-count"><b>' + count +
@@ -86,7 +98,7 @@ function mobileChapterDetails(room, pageNumber, frameCount) {
   }
   if (room.layout === "wardrobe") {
     return placed("p", "v2-detail", [19, 146, 352, 17], pageNumber + " / Хранение") +
-      placed("div", "v2-photo v2-wardrobe-detail", [284, 187, 106, 262], picture(room.hero, { decorative: true })) +
+      placed("div", "v2-photo v2-wardrobe-detail", [284, 187, 106, 262], galleryPhoto(room.hero, room, { decorative: true })) +
       placed("aside", "v2-wardrobe-note", [288, 467, 86, 145],
         '<b>' + pageNumber + '</b><span>Слои<br><small>хранения</small></span><small>Три<br>ракурса</small>') +
       placed("p", "v2-wardrobe-caption", [19, 723, 352, 28], "Один дом. Три пространства");
@@ -96,7 +108,7 @@ function mobileChapterDetails(room, pageNumber, frameCount) {
     placed("p", "v2-living-phrase", [19, 563, 225, 110], phrase[0] +
       (phrase[1] ? '<br><span>' + phrase[1] + '</span>' : '')) +
     placed("p", "v2-detail", [274, 553, 105, 40], '01 / ' + frameCount + '<br><small>Ракурс</small>') +
-    placed("div", "v2-photo", [276, 598, 114, 172], picture(room.preview)) +
+    placed("div", "v2-photo", [276, 598, 114, 172], galleryPhoto(room.preview, room)) +
     placed("p", "v2-living-caption", [19, 723, 230, 23], escape(room.preview.label));
 }
 
@@ -109,7 +121,6 @@ function chapter(room, rooms, index, projectLabel) {
   const geometry = mobileChapterGeometry[room.layout];
   const heroClass = room.layout === "wardrobe" ? " v2-wardrobe-main" : "";
   const numberClass = "v2-big-number" + (room.layout === "wardrobe" ? " v2-desktop-number" : "");
-  const viewer = room.staticPage ? "./" + encodeURIComponent(room.slug) + "/" : "?" + new URLSearchParams({ room: room.slug });
   const frames = room.frames.length;
   const plural = new Intl.PluralRules("ru").select(frames);
   const frameWord = { one: "ракурс", few: "ракурса" }[plural] || "ракурсов";
@@ -119,13 +130,13 @@ function chapter(room, rooms, index, projectLabel) {
     header("Проект / 01", projectLabel, n + " — " + number(rooms.length)) +
     '<div class="v2-chapter-main"><div class="v2-chapter-heading">' + placed("div", "v2-chapter-title", geometry.title, headline) +
     placed("div", numberClass, geometry.number, pageNumber) + '</div>' +
-    placed("div", "v2-photo v2-chapter-hero" + heroClass, geometry.hero, picture(room.hero)) + '</div>' +
+    placed("div", "v2-photo v2-chapter-hero" + heroClass, geometry.hero, galleryPhoto(room.hero, room)) + '</div>' +
     '<div class="v2-mobile-details">' + mobileChapterDetails(room, n, count) + '</div>' +
     '<div class="v2-chapter-angles"><div class="v2-desktop-copy"><p>' + room.teaser.map((line) => '<span>' + escape(line) + '</span>').join("") +
     '</p><span class="v2-desktop-frame-count">' + number(room.frames.indexOf(room.hero) + 1) + ' / ' + count +
     '<small>Ракурс</small></span></div>' +
-    '<div class="v2-photo v2-desktop-preview">' + picture(room.preview, { decorative: room.preview === room.hero }) + '</div>' +
-    '<div class="v2-placed v2-cta" ' + spot(...geometry.cta) + '><a href="' + escape(viewer) +
+    '<div class="v2-photo v2-desktop-preview">' + galleryPhoto(room.preview, room, { decorative: room.preview === room.hero }) + '</div>' +
+    '<div class="v2-placed v2-cta" ' + spot(...geometry.cta) + '><a href="' + escape(roomGalleryURL(room)) +
     '">Смотреть ' + frames + ' ' + frameWord + ' <span aria-hidden="true">↗</span></a></div></div>' +
     chapterFooter(index + 1, rooms.length, rooms[index + 1]?.slug) + '</section>';
 }
@@ -138,7 +149,7 @@ function mountOverview(project, rooms, title) {
     const target = rooms.find((room) => new URL("#" + encodeURIComponent(room.slug), base).hash === location.hash);
     const section = document.getElementById(target?.slug || location.hash.slice(1));
     section?.scrollIntoView({ behavior: "instant" });
-    section?.querySelector("a")?.focus({ preventScroll: true });
+    section?.querySelector(".v2-cta a, .v2-chapter-footer a")?.focus({ preventScroll: true });
   }
 }
 

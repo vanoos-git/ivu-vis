@@ -181,6 +181,8 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
   object-fit: contain;
 }
 .v2-photo { overflow: hidden; }
+.v2-photo-link { display: block; height: 100%; }
+.peniki-v2 .v2-photo-link:focus-visible { outline-offset: -2px; }
 .v2-vertical { width: 1px; background: var(--accent); }
 .v2-placed.v2-living-phrase { font: clamp(39px,14.36cqw,63px)/1.06 var(--serif); }
 .v2-living-phrase span { font-size: clamp(29px,9.75cqw,46px); }
@@ -191,7 +193,7 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
 .v2-wardrobe-caption { font: 17px/1.15 var(--serif); }
 .v2-laundry-count { font: bold 28px/1 var(--sans); }
 .v2-laundry-count small { display: block; font-size: 12px; margin-top: 6px; }
-.v2-wardrobe-main::after { content: ""; position: absolute; inset: 0 calc(8 * var(--u)) 0 auto; border-left: 1px solid var(--rule); }
+.v2-wardrobe-main::after { content: ""; position: absolute; inset: 0 calc(8 * var(--u)) 0 auto; border-left: 1px solid var(--rule); pointer-events: none; }
 .v2-wardrobe-note > * { display: block; }
 .v2-wardrobe-note b { color: var(--accent-text); font: normal clamp(30px,10.25cqw,43px)/1.1 var(--serif); margin-bottom: 7px; }
 .v2-wardrobe-note span { text-transform: uppercase; font: bold 12px/1.35 var(--sans); padding-bottom: 5px; border-bottom: 1px solid var(--accent); }
