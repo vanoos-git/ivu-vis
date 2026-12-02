@@ -280,6 +280,7 @@ function readRooms(project) {
 }
 
 const root = document.documentElement;
+root.classList.toggle("v2-viewer-page", Boolean(roomSlug));
 root.classList.add("v2-page-loading");
 const releaseTransition = () => root.classList.remove("v2-page-loading");
 // Let the previous page stay visible briefly while the new layout is built from JSON.

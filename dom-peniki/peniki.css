@@ -37,9 +37,25 @@ html:has(.peniki-overview) { overflow-x: clip; }
 html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
+  :root { --page-enter-offset: -100%; }
+  :root.v2-viewer-page { --page-enter-offset: 100%; }
+  ::view-transition { overflow: clip; }
   ::view-transition-group(root) {
     animation-duration: .48s;
+  }
+  ::view-transition-old(root), ::view-transition-new(root) {
     animation-timing-function: ease-in-out;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(root) { animation-name: v2-page-exit; }
+  ::view-transition-new(root) { animation-name: v2-page-enter; }
+  @keyframes v2-page-exit {
+    from { transform: translateX(0); }
+    to { transform: translateX(calc(-1 * var(--page-enter-offset))); }
+  }
+  @keyframes v2-page-enter {
+    from { transform: translateX(var(--page-enter-offset)); }
+    to { transform: translateX(0); }
   }
   .v2-page-loading::view-transition-group(root),
   .v2-page-loading::view-transition-old(root),
