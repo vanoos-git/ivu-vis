@@ -1,4 +1,115 @@
-﻿$ErrorActionPreference = 'Stop';
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+set "ORIGINAL_CODEPAGE="
+for /f "tokens=2 delims=:" %%C in ('chcp') do set "ORIGINAL_CODEPAGE=%%C"
+chcp 65001 >nul
+
+set "EXIT_CODE=1"
+set "PROJECT_OPEN="
+set "EXPECTED_ORIGIN=https://github.com/vanoos-git/ivu-vis.git"
+set "SITE_URL=https://vanoos-git.github.io/ivu-vis/"
+set "IVU_SYNC_ROOT=%~dp0."
+set "IVU_UPDATE_SCRIPT=%~f0"
+if /i "%~1"=="--build-only" goto :build_only
+
+where git.exe >nul 2>&1
+if errorlevel 1 (
+    echo Git не найден. Установите Git for Windows и повторите запуск.
+    goto :finish
+)
+
+pushd "%~dp0." 2>nul
+if errorlevel 1 (
+    echo Папка ivu-vis должна находиться рядом с этим файлом.
+    goto :finish
+)
+set "PROJECT_OPEN=1"
+
+if not exist ".git" (
+    echo В папке ivu-vis не найден репозиторий Git.
+    goto :finish
+)
+
+set "CURRENT_BRANCH="
+set "FETCH_URL="
+set "PUSH_URL="
+for /f "delims=" %%B in ('git symbolic-ref --quiet --short HEAD 2^>nul') do set "CURRENT_BRANCH=%%B"
+for /f "delims=" %%U in ('git remote get-url origin 2^>nul') do set "FETCH_URL=%%U"
+for /f "delims=" %%U in ('git remote get-url --push origin 2^>nul') do set "PUSH_URL=%%U"
+
+setlocal EnableDelayedExpansion
+if not "!CURRENT_BRANCH!"=="main" (
+    echo Для обновления сайта переключитесь на ветку main.
+    goto :finish
+)
+if /i not "!FETCH_URL!"=="!EXPECTED_ORIGIN!" goto :wrong_remote
+if /i not "!PUSH_URL!"=="!EXPECTED_ORIGIN!" goto :wrong_remote
+
+echo Синхронизация с GitHub...
+git fetch origin refs/heads/main:refs/remotes/origin/main
+if errorlevel 1 goto :failed
+git merge --ff-only refs/remotes/origin/main
+if errorlevel 1 goto :failed
+
+call :build
+if errorlevel 1 goto :failed
+
+rem Keep exact filename casing on GitHub Pages.
+git -c core.ignorecase=false add --all
+if errorlevel 1 goto :failed
+git diff --cached --quiet
+if errorlevel 2 goto :failed
+if errorlevel 1 (
+    git -c user.name=vanoos-git -c user.email=19153532+vanoos-git@users.noreply.github.com commit -m "Update IVU VIS site"
+    if errorlevel 1 goto :failed
+)
+
+set "UNPUSHED="
+for /f %%N in ('git rev-list --count refs/remotes/origin/main..HEAD') do set "UNPUSHED=%%N"
+if not defined UNPUSHED goto :failed
+if "%UNPUSHED%"=="0" (
+    echo Сайт уже соответствует локальной ветке main.
+    goto :done
+)
+
+echo Отправка обновления...
+git push origin HEAD:refs/heads/main
+if errorlevel 1 goto :failed
+echo Изменения отправлены. GitHub Pages опубликует новую версию.
+goto :done
+
+:build_only
+call :build
+set "EXIT_CODE=%ERRORLEVEL%"
+goto :finish
+
+:wrong_remote
+echo Репозиторий origin должен указывать на vanoos-git/ivu-vis.
+goto :finish
+
+:failed
+echo.
+echo Обновление остановилось. Причина указана выше.
+goto :finish
+
+:done
+set "EXIT_CODE=0"
+start "" chrome.exe --open-in-background "https://vanoos-git.github.io/ivu-vis/"
+echo %SITE_URL%
+
+:finish
+if defined PROJECT_OPEN popd
+echo.
+if /i not "%~1"=="--build-only" if /i not "%~1"=="--no-pause" timeout /t 10 /nobreak >nul
+if defined ORIGINAL_CODEPAGE chcp %ORIGINAL_CODEPAGE% >nul
+endlocal & exit /b %EXIT_CODE%
+
+:build
+powershell.exe -NoLogo -NoProfile -NonInteractive -Command "$source = [IO.File]::ReadAllText($env:IVU_UPDATE_SCRIPT, [Text.Encoding]::UTF8); $parts = $source -split '(?m)^:PowerShell\r?$', 2; if ($parts.Count -ne 2) { throw 'Missing site builder' }; & ([scriptblock]::Create($parts[1]))"
+exit /b %ERRORLEVEL%
+
+:PowerShell
+$ErrorActionPreference = 'Stop';
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false);
 $imageExtensions = '.jpg', '.jpeg', '.jfif', '.png', '.apng', '.webp', '.avif', '.gif', '.svg', '.bmp', '.ico';
 
