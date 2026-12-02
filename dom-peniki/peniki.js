@@ -29,10 +29,8 @@ function roomGalleryURL(room) {
 }
 
 function galleryPhoto(frame, room, options) {
-  const image = picture(frame, options);
-  if (!room) return image;
   return '<a class="v2-photo-link" href="' + escape(roomGalleryURL(room)) +
-    '" aria-label="Смотреть ракурсы — ' + escape(room.title) + '">' + image + '</a>';
+    '" aria-label="Смотреть ракурсы — ' + escape(room.title) + '">' + picture(frame, options) + '</a>';
 }
 
 function header(right, leftMeta, rightMeta, back) {
@@ -65,14 +63,13 @@ function projectTitleParts(title) {
 
 function cover(project, rooms, { lead, headline }) {
   const count = new Set(rooms.flatMap(room => room.frames.map(frame => frame.file))).size;
-  const coverRoom = rooms.find(room => room.frames.some(frame => frame.file === project.cover.file));
   return '<section class="v2-screen v2-intro" id="intro" aria-labelledby="v2-title">' +
     header("3D-визуализация", "Частный дом", "01 / 01") +
     '<h1 id="v2-title" class="v2-placed v2-cover-title" ' + spot(17, 93, 355, 125) +
     '>' + (lead ? '<span>' + escape(lead) + '</span>' : '') +
     '<strong>' + escape(headline.toLocaleUpperCase("ru")) + '</strong></h1>' +
     '<div class="v2-placed v2-cover-image" ' + spot(19, 237, 352, 427) + '>' +
-      galleryPhoto(project.cover, coverRoom, { priority: true }) +
+      picture(project.cover, { priority: true }) +
     '</div><div class="v2-placed v2-cover-note" ' + spot(19, 704, 352, 79) + '>' +
       '<span>' + (rooms.length === 3 ? 'Три пространства' : 'Пространства') + '<br>одного дома</span><span><b>' + number(rooms.length) +
       '</b><small>Помещения</small></span><span class="v2-cover-desktop-count"><b>' + count +
