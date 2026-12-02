@@ -142,12 +142,17 @@ function mountOverview(project, rooms, title) {
   main.innerHTML = cover(project, rooms, title) +
     rooms.map((room, index) => chapter(room, rooms, index, title.label)).join("");
   document.documentElement.classList.add("v2-overview-page");
+  let section = main.querySelector(".v2-intro");
   if (location.hash) {
     const target = rooms.find((room) => new URL("#" + encodeURIComponent(room.slug), base).hash === location.hash);
-    const section = document.getElementById(target?.slug || location.hash.slice(1));
-    section?.scrollIntoView({ behavior: "instant" });
-    section?.querySelector(".v2-cta a, .v2-chapter-footer a")?.focus({ preventScroll: true });
+    const destination = document.getElementById(target?.slug || location.hash.slice(1));
+    if (destination) {
+      section = destination;
+      section.scrollIntoView({ behavior: "instant" });
+      section.querySelector(".v2-cta a, .v2-chapter-footer a")?.focus({ preventScroll: true });
+    }
   }
+  return section;
 }
 
 function mountRoom(room, index, projectLabel) {
@@ -191,8 +196,8 @@ function mountRoom(room, index, projectLabel) {
     desired = i;
     const request = ++revision;
     const frame = frames[i];
-    preload(i);
     const img = new Image();
+    if (current === -1) img.fetchPriority = "high";
     img.alt = frame.alt;
     if (frame.width > 0 && frame.height > 0) {
       img.width = frame.width;
@@ -200,6 +205,7 @@ function mountRoom(room, index, projectLabel) {
     }
     img.draggable = false;
     img.src = imageURL(frame);
+    previews.set(i, img);
     if (current !== -1) {
       await img.decode().catch(() => {});
       if (request !== revision) return;
@@ -262,6 +268,7 @@ function mountRoom(room, index, projectLabel) {
     if (Math.abs(dx) >= 40 && Math.abs(dx) >= Math.abs(dy) * 1.4) select(desired + (dx < 0 ? 1 : -1));
   }, { passive: true });
   select(readIndex(), false);
+  return stage;
 }
 
 function normalizeFrame(entry, title, index, folder = "images") {
@@ -290,18 +297,28 @@ function readRooms(project) {
   });
 }
 
+async function prepareSlideImages(screen) {
+  if (reducedMotion.matches || !screen) return;
+  const images = [...screen.querySelectorAll("img")].filter(img => img.getClientRects().length);
+  await Promise.allSettled(images.map(img => {
+    img.loading = "eager";
+    return img.decode?.();
+  }));
+}
+
 const root = document.documentElement;
 root.classList.toggle("v2-viewer-page", Boolean(roomSlug));
 root.classList.add("v2-page-loading");
 const releaseTransition = () => root.classList.remove("v2-page-loading");
-// Let the previous page stay visible briefly while the new layout is built from JSON.
-const transitionTimeout = setTimeout(releaseTransition, 1000);
+// Keep the outgoing page visible while the destination layout and first images load.
+const transitionTimeout = setTimeout(releaseTransition, 2000);
 try {
   const response = await fetch(new URL("project.json", base), { cache: "no-cache" });
   if (!response.ok) throw new Error("HTTP " + response.status);
   const project = await response.json();
   const title = projectTitleParts(project);
   const rooms = readRooms(project);
+  let destination;
   if (roomSlug) {
     const index = rooms.findIndex(room => room.slug === roomSlug);
     if (index < 0) throw new Error("Неизвестное помещение");
@@ -309,12 +326,13 @@ try {
       document.body.classList.remove("project-overview");
       document.title = rooms[index].title + " — " + project.title;
     }
-    mountRoom(rooms[index], index, title.label);
+    destination = mountRoom(rooms[index], index, title.label);
   } else {
     if (!project.cover && !rooms.length) throw new Error("Нет визуализаций");
     const coverFrame = project.cover ? normalizeFrame(project.cover, project.title, 0) : rooms[0].hero;
-    mountOverview({ ...project, cover: coverFrame }, rooms, title);
+    destination = mountOverview({ ...project, cover: coverFrame }, rooms, title);
   }
+  await prepareSlideImages(destination);
 } catch (error) {
   main.querySelector(".v2-status").textContent = "Не удалось открыть проект. Обновите страницу";
   console.error(error);
