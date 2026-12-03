@@ -126,14 +126,15 @@ function mountOverview(project, rooms, title) {
   return section;
 }
 
-function enableFullFrameZoom(stage, dialog, image, openOriginal) {
+function enableImageZoom(surface, getImage, onFit) {
   let previous = null;
   let scale = 1;
   let x = 0;
   let y = 0;
 
   function gesture(touches) {
-    const [first, second] = touches;
+    const first = touches[0];
+    const second = touches[1];
     if (!first) return null;
     return second ? {
       x: (first.clientX + second.clientX) / 2,
@@ -143,62 +144,67 @@ function enableFullFrameZoom(stage, dialog, image, openOriginal) {
   }
 
   function render() {
-    if (!dialog.open || !image.naturalWidth) return;
-    const { width, height } = dialog.getBoundingClientRect();
+    const image = getImage();
+    if (!image?.naturalWidth) return;
+    const { width, height } = surface.getBoundingClientRect();
+    if (!width || !height) return;
     const fit = Math.min(width / image.naturalWidth, height / image.naturalHeight);
     const limitX = Math.max(0, (image.naturalWidth * fit * scale - width) / 2);
     const limitY = Math.max(0, (image.naturalHeight * fit * scale - height) / 2);
     x = Math.max(-limitX, Math.min(limitX, x));
     y = Math.max(-limitY, Math.min(limitY, y));
-    image.style.transform = "translate(" + x + "px, " + y + "px) scale(" + scale + ")";
+    surface.classList.toggle("v2-zoomed", scale > 1);
+    if (scale === 1) image.style.removeProperty("transform");
+    else image.style.transform = "translate(" + x + "px, " + y + "px) scale(" + scale + ")";
   }
 
-  for (const target of [stage, image]) {
-    target.addEventListener("touchstart", (event) => {
-      previous = dialog.open || event.touches.length > 1 ? gesture(event.touches) : null;
-      if (event.touches.length > 1) event.preventDefault();
-    }, { passive: false });
-  }
-  // A pinch that opens the dialog still belongs to the touches that started in the gallery.
-  document.addEventListener("touchmove", (event) => {
+  surface.addEventListener("touchstart", (event) => {
+    if (event.target.closest("button")) return;
+    previous = scale > 1 || event.touches.length > 1 ? gesture(event.touches) : null;
+    if (event.touches.length > 1 && event.cancelable) event.preventDefault();
+  }, { passive: false });
+  surface.addEventListener("touchmove", (event) => {
     if (!previous) return;
     const before = previous;
     const after = gesture(event.touches);
     if (!after) return;
-    event.preventDefault();
-    if (!dialog.open) {
-      if (!before.distance || after.distance - before.distance <= 2 || !openOriginal()) return;
-    }
+    if (event.cancelable) event.preventDefault();
     previous = after;
     const previousScale = scale;
     if (before.distance && after.distance) {
       scale = Math.max(1, Math.min(6, scale * after.distance / before.distance));
       if (after.distance < before.distance && previousScale > 1 && scale <= 1.02) {
-        previous = null;
-        dialog.close();
-        return;
+        scale = 1;
+        if (onFit) {
+          onFit();
+          return;
+        }
+      }
+      if (previousScale === 1 && scale > 1) {
+        getImage()?.getAnimations?.().forEach((animation) => animation.cancel());
       }
     }
-    const box = dialog.getBoundingClientRect();
+    const box = surface.getBoundingClientRect();
     const centerX = box.left + box.width / 2;
     const centerY = box.top + box.height / 2;
     const ratio = scale / previousScale;
     x = after.x - centerX - (before.x - centerX - x) * ratio;
     y = after.y - centerY - (before.y - centerY - y) * ratio;
     render();
-  }, { capture: true, passive: false });
-  document.addEventListener("touchend", (event) => {
-    previous = previous && dialog.open ? gesture(event.touches) : null;
-  }, { capture: true, passive: true });
-  document.addEventListener("touchcancel", () => { previous = null; }, { capture: true, passive: true });
-  image.addEventListener("load", render);
-  new ResizeObserver(render).observe(dialog);
-  return () => {
+  }, { passive: false });
+  surface.addEventListener("touchend", (event) => {
+    previous = previous && (scale > 1 || event.touches.length > 1) ? gesture(event.touches) : null;
+  }, { passive: true });
+  surface.addEventListener("touchcancel", () => { previous = null; }, { passive: true });
+  new ResizeObserver(render).observe(surface);
+  function reset() {
     previous = null;
     scale = 1;
     x = y = 0;
-    image.style.removeProperty("transform");
-  };
+    surface.classList.remove("v2-zoomed");
+    getImage()?.style.removeProperty("transform");
+  }
+  return { reset, isZoomed: () => scale > 1 };
 }
 
 function mountRoom(room, index, projectLabel) {
@@ -208,7 +214,6 @@ function mountRoom(room, index, projectLabel) {
   let current = -1;
   let desired = 0;
   let swipe = null;
-  let ignoreImageTap = false;
   let revision = 0;
   main.innerHTML = '<article class="v2-screen v2-room-view v2-' + room.layout + '">' +
     header("", projectLabel + " / " + number(index + 1), "", back) +
@@ -228,7 +233,8 @@ function mountRoom(room, index, projectLabel) {
   const [previousArrow, nextArrow] = main.querySelectorAll(".v2-frame-arrow");
   const dialog = main.querySelector("dialog");
   const original = dialog.querySelector("img");
-  const resetZoom = enableFullFrameZoom(stage, dialog, original, openOriginal);
+  const stageZoom = enableImageZoom(stage, () => stage.lastElementChild);
+  const originalZoom = enableImageZoom(dialog, () => original, () => dialog.close());
   const previews = new Map();
   const readIndex = () => Math.min(frames.length - 1, Math.max(0, (Number(new URLSearchParams(location.search).get("frame")) || 1) - 1 | 0));
   function preload(i) {
@@ -258,6 +264,7 @@ function mountRoom(room, index, projectLabel) {
     }
     const previous = stage.lastElementChild;
     const direction = i < current ? -1 : 1;
+    stageZoom.reset();
     stage.replaceChildren();
     if (previous && !reducedMotion.matches && typeof img.animate === "function") {
       previous.setAttribute("aria-hidden", "true");
@@ -287,24 +294,18 @@ function mountRoom(room, index, projectLabel) {
   steps.forEach((button, i) => button.addEventListener("click", () => select(i)));
   addEventListener("popstate", () => select(readIndex(), false));
   function openOriginal() {
-    if (!frames[current] || dialog.open) return false;
-    resetZoom();
+    if (!frames[current] || dialog.open) return;
+    originalZoom.reset();
     original.src = imageURL(frames[current]);
     original.alt = frames[current].alt;
     dialog.showModal();
-    return true;
   }
   full.addEventListener("click", openOriginal);
-  stage.addEventListener("click", (event) => {
-    if (!ignoreImageTap && event.target === stage.lastElementChild && (event.pointerType === "touch" || touchScreen.matches)) {
-      openOriginal();
-    }
-  });
   dialog.querySelector("button").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog && event.pointerType !== "touch" && !touchScreen.matches) dialog.close();
   });
-  dialog.addEventListener("close", resetZoom);
+  dialog.addEventListener("close", originalZoom.reset);
   document.addEventListener("keydown", (event) => {
     if (dialog.open || event.altKey || event.ctrlKey || event.metaKey) return;
     if (["ArrowLeft", "ArrowRight"].includes(event.key)) {
@@ -313,16 +314,15 @@ function mountRoom(room, index, projectLabel) {
     }
   });
   stage.addEventListener("touchstart", (event) => {
-    ignoreImageTap = event.touches.length !== 1;
-    swipe = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
+    swipe = !stageZoom.isZoomed() && event.touches.length === 1
+      ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
   }, { passive: true });
-  stage.addEventListener("touchcancel", () => { swipe = null; ignoreImageTap = true; });
+  stage.addEventListener("touchcancel", () => { swipe = null; });
   stage.addEventListener("touchend", (event) => {
     if (!swipe) return;
     const dx = event.changedTouches[0].clientX - swipe.x;
     const dy = event.changedTouches[0].clientY - swipe.y;
     swipe = null;
-    ignoreImageTap = Math.hypot(dx, dy) >= 10;
     if (Math.abs(dx) >= 40 && Math.abs(dx) >= Math.abs(dy) * 1.4) select(desired + (dx < 0 ? 1 : -1));
   }, { passive: true });
   select(readIndex(), false);

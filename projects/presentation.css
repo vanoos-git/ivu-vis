@@ -40,7 +40,6 @@ html:has(.project-overview) { overflow-x: clip; }
 html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
 @media (any-pointer: coarse) {
   html:has(.presentation) { touch-action: pan-x pan-y; }
-  .v2-stage img { cursor: zoom-in; }
 }
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
@@ -166,6 +165,7 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
 }
 .v2-cta a span { color: var(--accent-text); font: 17px/1 var(--sans); padding-right: 3px; }
 .v2-stage { position: relative; overflow: hidden; touch-action: pan-y; }
+.v2-stage.v2-zoomed { touch-action: none; }
 .v2-stage img { position: absolute; inset: 0; user-select: none; }
 .v2-frame-info { border-top: 1px solid var(--rule); align-items: flex-start; height: auto; min-height: 44px; gap: 8px; }
 .v2-frame-info span { padding-top: 10px; font: clamp(15px, 4.87cqw, 22px)/1 var(--serif); }
