@@ -8,10 +8,6 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[char]);
 
-function spot(x, y, w, h) {
-  return 'style="--x:' + x + ';--y:' + y + ';--w:' + w + ';--h:' + h + '"';
-}
-
 function imageURL(frame) {
   return new URL(encodeURIComponent(frame.folder) + "/" + encodeURIComponent(frame.file), base).href;
 }
@@ -41,9 +37,9 @@ function header(right, leftMeta, rightMeta, back) {
     rightMeta + '</span></div></header>';
 }
 
-function chapterFooter(index, total, target, frameCount) {
+function chapterFooter(index, total, target) {
   const label = index === 0 ? "Листайте вниз" : "Прокрутка";
-  const detail = index === 0 ? '<span class="v2-cover-footer-count">' + frameCount + ' кадров</span>' :
+  const detail = index === 0 ? '' :
     '<span class="v2-chapter-segments" aria-label="Глава ' + index + ' из ' + total + '">' +
       Array.from({ length: total }, (_, i) => '<i' + (i < index ? ' class="active"' : '') + '></i>').join("") +
       '</span>';
@@ -64,49 +60,15 @@ function cover(project, rooms, { lead, headline }) {
   const { category = "Проект", caption = [] } = project.presentation?.cover || {};
   return '<section class="v2-screen v2-intro" id="intro" aria-labelledby="v2-title">' +
     header(escape(project.presentation?.type || project.subtitle || "Визуализация"), category, "01 / 01") +
-    '<h1 id="v2-title" class="v2-placed v2-cover-title" ' + spot(17, 93, 355, 125) +
-    '>' + (lead ? '<span>' + escape(lead) + '</span>' : '') +
+    '<h1 id="v2-title" class="v2-cover-title">' + (lead ? '<span>' + escape(lead) + '</span>' : '') +
     '<strong>' + escape(headline.toLocaleUpperCase("ru")) + '</strong></h1>' +
-    '<div class="v2-placed v2-cover-image" ' + spot(19, 237, 352, 427) + '>' +
+    '<div class="v2-cover-image">' +
       picture(project.cover, { priority: true }) +
-    '</div><div class="v2-placed v2-cover-note" ' + spot(19, 704, 352, 79) + '>' +
+    '</div><div class="v2-cover-note">' +
       '<span>' + caption.map(escape).join("<br>") + '</span><span><b>' + number(rooms.length) +
-      '</b><small>Помещения</small></span><span class="v2-cover-desktop-count"><b>' + count +
+      '</b><small>Помещения</small></span><span><b>' + count +
       '</b><small>Кадров</small></span></div>' +
-    chapterFooter(0, rooms.length, rooms[0]?.slug, count) + '</section>';
-}
-
-const placed = (tag, cls, geometry, content) =>
-  '<' + tag + ' class="v2-placed ' + cls + '" ' + spot(...geometry) + '>' + content + '</' + tag + '>';
-
-const mobileChapterGeometry = {
-  living: { title: [19, 174, 352, 60], number: [15, 89, 160, 116], hero: [0, 245, 390, 293], cta: [19, 752, 232, 27] },
-  laundry: { title: [19, 178, 352, 60], number: [18, 98, 150, 86], hero: [102, 243, 288, 463], cta: [19, 752, 352, 27] },
-  wardrobe: { title: [17, 92, 354, 50], number: [19, 19, 160, 116], hero: [0, 187, 284, 531], cta: [19, 757, 352, 27] }
-};
-
-function mobileChapterDetails(room, pageNumber, frameCount) {
-  const phrase = room.teaser.map(escape);
-  if (room.layout === "laundry") {
-    return placed("div", "v2-vertical", [83, 243, 1, 463], "") +
-      placed("p", "v2-detail", [19, 259, 63, 45], phrase.join("<br>")) +
-      placed("p", "v2-laundry-count", [19, 646, 60, 59], '01<small>/ ' + frameCount + '</small>') +
-      placed("p", "v2-laundry-caption", [19, 718, 352, 24], escape(room.mobileCaption));
-  }
-  if (room.layout === "wardrobe") {
-    return placed("p", "v2-detail", [19, 146, 352, 17], room.sectionLabel ? pageNumber + " / " + escape(room.sectionLabel) : pageNumber) +
-      placed("div", "v2-photo v2-wardrobe-detail", [284, 187, 106, 262], galleryPhoto(room.hero, room, { decorative: true })) +
-      placed("aside", "v2-wardrobe-note", [288, 467, 86, 145],
-        '<b>' + pageNumber + '</b><span>' + phrase[0] + (phrase.length > 1 ? '<br><small>' + phrase.slice(1).join("<br>") + '</small>' : '') +
-        '</span><small>' + room.mobileNote.map(escape).join("<br>") + '</small>') +
-      placed("p", "v2-wardrobe-caption", [19, 723, 352, 28], escape(room.mobileCaption));
-  }
-  return placed("div", "v2-vertical", [257, 538, 1, 238], "") +
-    placed("p", "v2-living-phrase", [19, 563, 225, 110], phrase[0] +
-      (phrase[1] ? '<br><span>' + phrase[1] + '</span>' : '')) +
-    placed("p", "v2-detail", [274, 553, 105, 40], '01 / ' + frameCount + '<br><small>Ракурс</small>') +
-    placed("div", "v2-photo", [276, 598, 114, 172], galleryPhoto(room.preview, room)) +
-    placed("p", "v2-living-caption", [19, 723, 230, 23], escape(room.preview.label));
+    chapterFooter(0, rooms.length, rooms[0]?.slug) + '</section>';
 }
 
 function chapter(room, rooms, index, projectLabel) {
@@ -115,9 +77,6 @@ function chapter(room, rooms, index, projectLabel) {
   const slug = escape(room.slug);
   const headline = '<h2 id="title-' + slug + '">' + escape(room.title) + '</h2>';
   const pageNumber = '<span aria-hidden="true">' + n + '</span>';
-  const geometry = mobileChapterGeometry[room.layout];
-  const heroClass = room.layout === "wardrobe" ? " v2-wardrobe-main" : "";
-  const numberClass = "v2-big-number" + (room.layout === "wardrobe" ? " v2-desktop-number" : "");
   const frames = room.frames.length;
   const plural = new Intl.PluralRules("ru").select(frames);
   const frameWord = { one: "ракурс", few: "ракурса" }[plural] || "ракурсов";
@@ -125,23 +84,34 @@ function chapter(room, rooms, index, projectLabel) {
   return '<section class="v2-screen v2-chapter v2-' + room.layout + themeClass + '" id="' + slug +
     '" aria-labelledby="title-' + slug + '">' +
     header("Проект / 01", projectLabel, n + " — " + number(rooms.length)) +
-    '<div class="v2-chapter-main"><div class="v2-chapter-heading">' + placed("div", "v2-chapter-title", geometry.title, headline) +
-    placed("div", numberClass, geometry.number, pageNumber) + '</div>' +
-    placed("div", "v2-photo v2-chapter-hero" + heroClass, geometry.hero, galleryPhoto(room.hero, room)) + '</div>' +
-    '<div class="v2-mobile-details">' + mobileChapterDetails(room, n, count) + '</div>' +
+    '<div class="v2-chapter-main"><div class="v2-chapter-heading">' +
+    '<div class="v2-big-number">' + pageNumber + '</div><div class="v2-chapter-title">' + headline + '</div></div></div>' +
     '<div class="v2-chapter-angles"><div class="v2-desktop-copy"><p>' + room.teaser.map((line) => '<span>' + escape(line) + '</span>').join("") +
     '</p><span class="v2-desktop-frame-count">' + number(room.frames.indexOf(room.hero) + 1) + ' / ' + count +
     '<small>Ракурс</small></span></div>' +
     '<div class="v2-photo v2-desktop-preview">' + galleryPhoto(room.preview, room, { decorative: room.preview === room.hero }) + '</div>' +
-    '<div class="v2-placed v2-cta" ' + spot(...geometry.cta) + '><a href="' + escape(roomGalleryURL(room)) +
+    '<div class="v2-cta"><a href="' + escape(roomGalleryURL(room)) +
     '">Смотреть ' + frames + ' ' + frameWord + ' <span aria-hidden="true">↗</span></a></div></div>' +
     chapterFooter(index + 1, rooms.length, rooms[index + 1]?.slug) + '</section>';
+}
+
+function fitCoverHeadline() {
+  const headline = main.querySelector(".v2-cover-title strong");
+  const textWidth = document.createElement("canvas").getContext("2d");
+  if (!headline || !textWidth) return;
+  textWidth.font = "bold 100px " + getComputedStyle(headline).fontFamily;
+  const longestWord = Math.max(...headline.textContent.split(/\s+/u).map(word => textWidth.measureText(word).width));
+  if (!longestWord) return;
+  const fit = () => headline.style.setProperty("--cover-headline-limit", (headline.clientWidth - 1) * 100 / longestWord + "px");
+  fit();
+  new ResizeObserver(fit).observe(headline);
 }
 
 function mountOverview(project, rooms, title) {
   main.innerHTML = cover(project, rooms, title) +
     rooms.map((room, index) => chapter(room, rooms, index, title.label)).join("");
   document.documentElement.classList.add("v2-overview-page");
+  fitCoverHeadline();
   let section = main.querySelector(".v2-intro");
   if (location.hash) {
     const target = rooms.find((room) => new URL("#" + encodeURIComponent(room.slug), base).hash === location.hash);
@@ -165,15 +135,13 @@ function mountRoom(room, index, projectLabel) {
   let revision = 0;
   main.innerHTML = '<article class="v2-screen v2-room-view v2-' + room.layout + '">' +
     header("", projectLabel + " / " + number(index + 1), "", back) +
-    placed("div", "v2-view-title", [17, 92, 356, 57], '<h1>' + escape(room.title) + '</h1>') +
-    placed("div", "v2-stage", [0, 167, 390, 531], "") +
-    placed("div", "v2-frame-info", [19, 708, 352, 45],
-      '<span aria-live="polite"></span><button type="button">Полный кадр</button>') +
-    placed("div", "v2-frame-steps", [19, 747, 352, 42],
+    '<div class="v2-view-title"><h1>' + escape(room.title) + '</h1></div><div class="v2-stage"></div>' +
+    '<div class="v2-frame-info"><span aria-live="polite"></span><button type="button">Полный кадр</button></div>' +
+    '<div class="v2-frame-steps">' +
       '<button class="v2-frame-arrow" type="button" aria-label="Предыдущий ракурс" disabled>←</button>' +
       '<div class="v2-frame-progress">' + frames.map((frame, i) => '<button type="button" aria-label="Ракурс ' + number(i + 1) +
         ': ' + escape(frame.label) + '"></button>').join("") + '</div>' +
-      '<button class="v2-frame-arrow" type="button" aria-label="Следующий ракурс" disabled>→</button>') +
+      '<button class="v2-frame-arrow" type="button" aria-label="Следующий ракурс" disabled>→</button></div>' +
     '</article><dialog class="v2-original" aria-label="Полный кадр"><button type="button" aria-label="Закрыть">×</button><img alt=""></dialog>';
   const stage = main.querySelector(".v2-stage");
   const counter = main.querySelector(".v2-meta-right");
@@ -290,10 +258,8 @@ function readRooms(project) {
     const preview = frames.find((frame) => frame.file === config.preview) ||
       frames.find((frame) => frame !== hero) || hero;
     const teaser = Array.isArray(config.teaser) && config.teaser.length ? config.teaser : [group.title];
-    const layout = Object.hasOwn(mobileChapterGeometry, config.layout) ? config.layout : "living";
-    return [{ slug, layout, title: group.title, staticPage: Boolean(group.folder) || config.staticPage === true, teaser,
-      mobileCaption: config.mobileCaption || group.caption || "", sectionLabel: config.sectionLabel || "",
-      mobileNote: config.mobileNote || [], hero, preview, frames }];
+    const layout = ["living", "laundry", "wardrobe"].includes(config.layout) ? config.layout : "living";
+    return [{ slug, layout, title: group.title, staticPage: Boolean(group.folder) || config.staticPage === true, teaser, hero, preview, frames }];
   });
 }
 
