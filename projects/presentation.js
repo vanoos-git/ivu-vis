@@ -2,6 +2,7 @@ const main = document.querySelector("#project-content");
 const base = new URL(main.dataset.project, location.href);
 const roomSlug = main.dataset.room || new URLSearchParams(location.search).get("room");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const touchScreen = matchMedia("(any-pointer: coarse)");
 const number = (value) => String(value).padStart(2, "0");
 const usesGreenTheme = (roomIndex) => roomIndex % 2 === 0;
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -125,6 +126,66 @@ function mountOverview(project, rooms, title) {
   return section;
 }
 
+function enableFullFrameZoom(dialog, image) {
+  const pointers = new Map();
+  let scale = 1;
+  let x = 0;
+  let y = 0;
+
+  function gesture() {
+    const [first, second] = pointers.values();
+    return second ? {
+      x: (first.x + second.x) / 2,
+      y: (first.y + second.y) / 2,
+      distance: Math.hypot(first.x - second.x, first.y - second.y),
+    } : { ...first, distance: 0 };
+  }
+
+  function render() {
+    if (!dialog.open || !image.naturalWidth) return;
+    const { width, height } = dialog.getBoundingClientRect();
+    const fit = Math.min(width / image.naturalWidth, height / image.naturalHeight);
+    const limitX = Math.max(0, (image.naturalWidth * fit * scale - width) / 2);
+    const limitY = Math.max(0, (image.naturalHeight * fit * scale - height) / 2);
+    x = Math.max(-limitX, Math.min(limitX, x));
+    y = Math.max(-limitY, Math.min(limitY, y));
+    image.style.transform = "translate(" + x + "px, " + y + "px) scale(" + scale + ")";
+  }
+
+  dialog.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch" || event.target !== image || pointers.size >= 2) return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    dialog.setPointerCapture(event.pointerId);
+  });
+  dialog.addEventListener("pointermove", (event) => {
+    if (!pointers.has(event.pointerId)) return;
+    const before = gesture();
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const after = gesture();
+    const previousScale = scale;
+    if (before.distance && after.distance) {
+      scale = Math.max(1, Math.min(6, scale * after.distance / before.distance));
+    }
+    const box = dialog.getBoundingClientRect();
+    const centerX = box.left + box.width / 2;
+    const centerY = box.top + box.height / 2;
+    const ratio = scale / previousScale;
+    x = after.x - centerX - (before.x - centerX - x) * ratio;
+    y = after.y - centerY - (before.y - centerY - y) * ratio;
+    render();
+  });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    dialog.addEventListener(type, (event) => pointers.delete(event.pointerId));
+  }
+  new ResizeObserver(render).observe(dialog);
+  return () => {
+    pointers.clear();
+    scale = 1;
+    x = y = 0;
+    image.style.removeProperty("transform");
+  };
+}
+
 function mountRoom(room, index, projectLabel) {
   const frames = room.frames;
   const back = new URL("#" + encodeURIComponent(room.slug), base).href;
@@ -132,6 +193,7 @@ function mountRoom(room, index, projectLabel) {
   let current = -1;
   let desired = 0;
   let swipe = null;
+  let ignoreImageTap = false;
   let revision = 0;
   main.innerHTML = '<article class="v2-screen v2-room-view v2-' + room.layout + '">' +
     header("", projectLabel + " / " + number(index + 1), "", back) +
@@ -142,7 +204,7 @@ function mountRoom(room, index, projectLabel) {
       '<div class="v2-frame-progress">' + frames.map((frame, i) => '<button type="button" aria-label="Ракурс ' + number(i + 1) +
         ': ' + escape(frame.label) + '"></button>').join("") + '</div>' +
       '<button class="v2-frame-arrow" type="button" aria-label="Следующий ракурс" disabled>→</button></div>' +
-    '</article><dialog class="v2-original" aria-label="Полный кадр"><button type="button" aria-label="Закрыть">×</button><img alt=""></dialog>';
+    '</article><dialog class="v2-original" aria-label="Полный кадр"><button type="button" aria-label="Закрыть">×</button><img alt="" draggable="false"></dialog>';
   const stage = main.querySelector(".v2-stage");
   const counter = main.querySelector(".v2-meta-right");
   const caption = main.querySelector(".v2-frame-info span");
@@ -151,6 +213,7 @@ function mountRoom(room, index, projectLabel) {
   const [previousArrow, nextArrow] = main.querySelectorAll(".v2-frame-arrow");
   const dialog = main.querySelector("dialog");
   const original = dialog.querySelector("img");
+  const resetZoom = enableFullFrameZoom(dialog, original);
   const previews = new Map();
   const readIndex = () => Math.min(frames.length - 1, Math.max(0, (Number(new URLSearchParams(location.search).get("frame")) || 1) - 1 | 0));
   function preload(i) {
@@ -210,13 +273,22 @@ function mountRoom(room, index, projectLabel) {
   addEventListener("popstate", () => select(readIndex(), false));
   function openOriginal() {
     if (!frames[current] || dialog.open) return;
+    resetZoom();
     original.src = imageURL(frames[current]);
     original.alt = frames[current].alt;
     dialog.showModal();
   }
   full.addEventListener("click", openOriginal);
+  stage.addEventListener("click", (event) => {
+    if (!ignoreImageTap && event.target === stage.lastElementChild && (event.pointerType === "touch" || touchScreen.matches)) {
+      openOriginal();
+    }
+  });
   dialog.querySelector("button").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog && event.pointerType !== "touch" && !touchScreen.matches) dialog.close();
+  });
+  dialog.addEventListener("close", resetZoom);
   document.addEventListener("keydown", (event) => {
     if (dialog.open || event.altKey || event.ctrlKey || event.metaKey) return;
     if (["ArrowLeft", "ArrowRight"].includes(event.key)) {
@@ -225,14 +297,16 @@ function mountRoom(room, index, projectLabel) {
     }
   });
   stage.addEventListener("touchstart", (event) => {
+    ignoreImageTap = event.touches.length !== 1;
     swipe = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
   }, { passive: true });
-  stage.addEventListener("touchcancel", () => { swipe = null; });
+  stage.addEventListener("touchcancel", () => { swipe = null; ignoreImageTap = true; });
   stage.addEventListener("touchend", (event) => {
     if (!swipe) return;
     const dx = event.changedTouches[0].clientX - swipe.x;
     const dy = event.changedTouches[0].clientY - swipe.y;
     swipe = null;
+    ignoreImageTap = Math.hypot(dx, dy) >= 10;
     if (Math.abs(dx) >= 40 && Math.abs(dx) >= Math.abs(dy) * 1.4) select(desired + (dx < 0 ? 1 : -1));
   }, { passive: true });
   select(readIndex(), false);
@@ -273,6 +347,11 @@ async function prepareSlideImages(screen) {
 }
 
 const root = document.documentElement;
+for (const type of ["gesturestart", "gesturechange"]) {
+  document.addEventListener(type, (event) => {
+    if (touchScreen.matches) event.preventDefault();
+  }, { passive: false });
+}
 root.classList.toggle("v2-viewer-page", Boolean(roomSlug));
 root.classList.add("v2-page-loading");
 const releaseTransition = () => root.classList.remove("v2-page-loading");
