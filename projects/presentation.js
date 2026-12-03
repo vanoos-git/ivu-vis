@@ -126,19 +126,20 @@ function mountOverview(project, rooms, title) {
   return section;
 }
 
-function enableFullFrameZoom(dialog, image) {
-  const pointers = new Map();
+function enableFullFrameZoom(stage, dialog, image, openOriginal) {
+  let previous = null;
   let scale = 1;
   let x = 0;
   let y = 0;
 
-  function gesture() {
-    const [first, second] = pointers.values();
+  function gesture(touches) {
+    const [first, second] = touches;
+    if (!first) return null;
     return second ? {
-      x: (first.x + second.x) / 2,
-      y: (first.y + second.y) / 2,
-      distance: Math.hypot(first.x - second.x, first.y - second.y),
-    } : { ...first, distance: 0 };
+      x: (first.clientX + second.clientX) / 2,
+      y: (first.clientY + second.clientY) / 2,
+      distance: Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY),
+    } : { x: first.clientX, y: first.clientY, distance: 0 };
   }
 
   function render() {
@@ -152,19 +153,31 @@ function enableFullFrameZoom(dialog, image) {
     image.style.transform = "translate(" + x + "px, " + y + "px) scale(" + scale + ")";
   }
 
-  dialog.addEventListener("pointerdown", (event) => {
-    if (event.pointerType !== "touch" || event.target !== image || pointers.size >= 2) return;
-    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    dialog.setPointerCapture(event.pointerId);
-  });
-  dialog.addEventListener("pointermove", (event) => {
-    if (!pointers.has(event.pointerId)) return;
-    const before = gesture();
-    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    const after = gesture();
+  for (const target of [stage, image]) {
+    target.addEventListener("touchstart", (event) => {
+      previous = dialog.open || event.touches.length > 1 ? gesture(event.touches) : null;
+      if (event.touches.length > 1) event.preventDefault();
+    }, { passive: false });
+  }
+  // A pinch that opens the dialog still belongs to the touches that started in the gallery.
+  document.addEventListener("touchmove", (event) => {
+    if (!previous) return;
+    const before = previous;
+    const after = gesture(event.touches);
+    if (!after) return;
+    event.preventDefault();
+    if (!dialog.open) {
+      if (!before.distance || after.distance - before.distance <= 2 || !openOriginal()) return;
+    }
+    previous = after;
     const previousScale = scale;
     if (before.distance && after.distance) {
       scale = Math.max(1, Math.min(6, scale * after.distance / before.distance));
+      if (after.distance < before.distance && previousScale > 1 && scale <= 1.02) {
+        previous = null;
+        dialog.close();
+        return;
+      }
     }
     const box = dialog.getBoundingClientRect();
     const centerX = box.left + box.width / 2;
@@ -173,13 +186,15 @@ function enableFullFrameZoom(dialog, image) {
     x = after.x - centerX - (before.x - centerX - x) * ratio;
     y = after.y - centerY - (before.y - centerY - y) * ratio;
     render();
-  });
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    dialog.addEventListener(type, (event) => pointers.delete(event.pointerId));
-  }
+  }, { capture: true, passive: false });
+  document.addEventListener("touchend", (event) => {
+    previous = previous && dialog.open ? gesture(event.touches) : null;
+  }, { capture: true, passive: true });
+  document.addEventListener("touchcancel", () => { previous = null; }, { capture: true, passive: true });
+  image.addEventListener("load", render);
   new ResizeObserver(render).observe(dialog);
   return () => {
-    pointers.clear();
+    previous = null;
     scale = 1;
     x = y = 0;
     image.style.removeProperty("transform");
@@ -213,7 +228,7 @@ function mountRoom(room, index, projectLabel) {
   const [previousArrow, nextArrow] = main.querySelectorAll(".v2-frame-arrow");
   const dialog = main.querySelector("dialog");
   const original = dialog.querySelector("img");
-  const resetZoom = enableFullFrameZoom(dialog, original);
+  const resetZoom = enableFullFrameZoom(stage, dialog, original, openOriginal);
   const previews = new Map();
   const readIndex = () => Math.min(frames.length - 1, Math.max(0, (Number(new URLSearchParams(location.search).get("frame")) || 1) - 1 | 0));
   function preload(i) {
@@ -272,11 +287,12 @@ function mountRoom(room, index, projectLabel) {
   steps.forEach((button, i) => button.addEventListener("click", () => select(i)));
   addEventListener("popstate", () => select(readIndex(), false));
   function openOriginal() {
-    if (!frames[current] || dialog.open) return;
+    if (!frames[current] || dialog.open) return false;
     resetZoom();
     original.src = imageURL(frames[current]);
     original.alt = frames[current].alt;
     dialog.showModal();
+    return true;
   }
   full.addEventListener("click", openOriginal);
   stage.addEventListener("click", (event) => {
