@@ -39,12 +39,16 @@
       ],
       "presentation": {
         "layout": "living",
-        "startsWithCover": false
+        "startsWithCover": false,
+        "teaser": [
+          "Уютный уголок"
+        ],
+        "hero": "Kitchen_01_Hero001_0000.png"
       }
     }
   ],
   "cover": {
-    "folder": "cover",
+    "folder": "pomeshchenie-1",
     "file": "Kitchen_01_Hero001_0000.png",
     "width": 1333,
     "height": 2000
