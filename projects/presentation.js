@@ -126,7 +126,7 @@ function mountOverview(project, rooms, title) {
   return section;
 }
 
-function enableImageZoom(surface, getImage, onFit) {
+function enableImageZoom(surface, getImage, { clipToImage = false, onFit } = {}) {
   let previous = null;
   let scale = 1;
   let x = 0;
@@ -143,19 +143,29 @@ function enableImageZoom(surface, getImage, onFit) {
     } : { x: first.clientX, y: first.clientY, distance: 0 };
   }
 
-  function render() {
+  function render({ width, height } = surface.getBoundingClientRect()) {
     const image = getImage();
-    if (!image?.naturalWidth) return;
-    const { width, height } = surface.getBoundingClientRect();
-    if (!width || !height) return;
+    if (!image?.naturalWidth || !width || !height) return;
     const fit = Math.min(width / image.naturalWidth, height / image.naturalHeight);
-    const limitX = Math.max(0, (image.naturalWidth * fit * scale - width) / 2);
-    const limitY = Math.max(0, (image.naturalHeight * fit * scale - height) / 2);
+    const fittedWidth = image.naturalWidth * fit;
+    const fittedHeight = image.naturalHeight * fit;
+    const frameWidth = clipToImage ? fittedWidth : width;
+    const frameHeight = clipToImage ? fittedHeight : height;
+    const limitX = Math.max(0, (fittedWidth * scale - frameWidth) / 2);
+    const limitY = Math.max(0, (fittedHeight * scale - frameHeight) / 2);
     x = Math.max(-limitX, Math.min(limitX, x));
     y = Math.max(-limitY, Math.min(limitY, y));
     surface.classList.toggle("v2-zoomed", scale > 1);
-    if (scale === 1) image.style.removeProperty("transform");
-    else image.style.transform = "translate(" + x + "px, " + y + "px) scale(" + scale + ")";
+    if (scale === 1) {
+      image.style.removeProperty("transform");
+      return;
+    }
+    if (clipToImage) {
+      const insetX = Math.max(0, (width - frameWidth) / 2);
+      const insetY = Math.max(0, (height - frameHeight) / 2);
+      surface.style.setProperty("--zoom-clip-inset", insetY + "px " + insetX + "px");
+    }
+    image.style.transform = "translate(" + x + "px, " + y + "px) scale(" + scale + ")";
   }
 
   surface.addEventListener("touchstart", (event) => {
@@ -190,13 +200,13 @@ function enableImageZoom(surface, getImage, onFit) {
     const ratio = scale / previousScale;
     x = after.x - centerX - (before.x - centerX - x) * ratio;
     y = after.y - centerY - (before.y - centerY - y) * ratio;
-    render();
+    render(box);
   }, { passive: false });
   surface.addEventListener("touchend", (event) => {
     previous = previous && (scale > 1 || event.touches.length > 1) ? gesture(event.touches) : null;
   }, { passive: true });
   surface.addEventListener("touchcancel", () => { previous = null; }, { passive: true });
-  new ResizeObserver(render).observe(surface);
+  new ResizeObserver(() => render()).observe(surface);
   function reset() {
     previous = null;
     scale = 1;
@@ -233,8 +243,8 @@ function mountRoom(room, index, projectLabel) {
   const [previousArrow, nextArrow] = main.querySelectorAll(".v2-frame-arrow");
   const dialog = main.querySelector("dialog");
   const original = dialog.querySelector("img");
-  const stageZoom = enableImageZoom(stage, () => stage.lastElementChild);
-  const originalZoom = enableImageZoom(dialog, () => original, () => dialog.close());
+  const stageZoom = enableImageZoom(stage, () => stage.lastElementChild, { clipToImage: true });
+  const originalZoom = enableImageZoom(dialog, () => original, { onFit: () => dialog.close() });
   const previews = new Map();
   const readIndex = () => Math.min(frames.length - 1, Math.max(0, (Number(new URLSearchParams(location.search).get("frame")) || 1) - 1 | 0));
   function preload(i) {
