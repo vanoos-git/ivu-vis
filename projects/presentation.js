@@ -126,7 +126,7 @@ function mountOverview(project, rooms, title) {
   return section;
 }
 
-function enableImageZoom(surface, getImage, { clipToImage = false, onFit } = {}) {
+function enableImageZoom(surface, getImage, { expandBeyondStage = false, onFit } = {}) {
   let previous = null;
   let scale = 1;
   let x = 0;
@@ -149,8 +149,8 @@ function enableImageZoom(surface, getImage, { clipToImage = false, onFit } = {})
     const fit = Math.min(width / image.naturalWidth, height / image.naturalHeight);
     const fittedWidth = image.naturalWidth * fit;
     const fittedHeight = image.naturalHeight * fit;
-    const frameWidth = clipToImage ? fittedWidth : width;
-    const frameHeight = clipToImage ? fittedHeight : height;
+    const frameWidth = expandBeyondStage ? fittedWidth : width;
+    const frameHeight = expandBeyondStage ? fittedHeight : height;
     const limitX = Math.max(0, (fittedWidth * scale - frameWidth) / 2);
     const limitY = Math.max(0, (fittedHeight * scale - frameHeight) / 2);
     x = Math.max(-limitX, Math.min(limitX, x));
@@ -160,10 +160,9 @@ function enableImageZoom(surface, getImage, { clipToImage = false, onFit } = {})
       image.style.removeProperty("transform");
       return;
     }
-    if (clipToImage) {
-      const insetX = Math.max(0, (width - frameWidth) / 2);
-      const insetY = Math.max(0, (height - frameHeight) / 2);
-      surface.style.setProperty("--zoom-clip-inset", insetY + "px " + insetX + "px");
+    if (expandBeyondStage) {
+      surface.style.setProperty("--zoom-image-width", fittedWidth + "px");
+      surface.style.setProperty("--zoom-image-height", fittedHeight + "px");
     }
     image.style.transform = "translate(" + x + "px, " + y + "px) scale(" + scale + ")";
   }
@@ -191,7 +190,7 @@ function enableImageZoom(surface, getImage, { clipToImage = false, onFit } = {})
         }
       }
       if (previousScale === 1 && scale > 1) {
-        getImage()?.getAnimations?.().forEach((animation) => animation.cancel());
+        surface.getAnimations?.({ subtree: true }).forEach((animation) => animation.cancel());
       }
     }
     const box = surface.getBoundingClientRect();
@@ -243,7 +242,7 @@ function mountRoom(room, index, projectLabel) {
   const [previousArrow, nextArrow] = main.querySelectorAll(".v2-frame-arrow");
   const dialog = main.querySelector("dialog");
   const original = dialog.querySelector("img");
-  const stageZoom = enableImageZoom(stage, () => stage.lastElementChild, { clipToImage: true });
+  const stageZoom = enableImageZoom(stage, () => stage.lastElementChild, { expandBeyondStage: true });
   const originalZoom = enableImageZoom(dialog, () => original, { onFit: () => dialog.close() });
   const previews = new Map();
   const readIndex = () => Math.min(frames.length - 1, Math.max(0, (Number(new URLSearchParams(location.search).get("frame")) || 1) - 1 | 0));
