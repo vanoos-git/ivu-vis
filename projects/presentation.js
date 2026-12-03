@@ -1,6 +1,7 @@
 const main = document.querySelector("#project-content");
 const base = new URL(main.dataset.project, location.href);
 const roomSlug = main.dataset.room || new URLSearchParams(location.search).get("room");
+const buildVersion = new URL(import.meta.url).searchParams.get("v");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const touchScreen = matchMedia("(any-pointer: coarse)");
 const mobilePaging = matchMedia("(max-width: 1023px)");
@@ -109,17 +110,68 @@ function fitCoverHeadline() {
   new ResizeObserver(fit).observe(headline);
 }
 
-function scrollToOverviewSection(section, behavior = "auto") {
-  if (mobilePaging.matches) {
-    main.scrollTo({ top: section.offsetTop, behavior });
-  } else {
-    section.scrollIntoView({ block: "start", behavior });
-  }
-}
-
-function enableOverviewSwipes() {
-  const sections = [...main.querySelectorAll(".v2-screen")];
+function setupOverviewPaging(sections, initialSection) {
+  let active = initialSection;
+  let animations = [];
+  let exiting = null;
   let start = null;
+  let lastWheelTime = -Infinity;
+  active.classList.add("v2-page-current");
+
+  function preloadNeighbors() {
+    if (!mobilePaging.matches) return;
+    const index = sections.indexOf(active);
+    for (const neighbor of [sections[index - 1], sections[index + 1]]) {
+      const image = neighbor?.querySelector("img");
+      if (image) image.loading = "eager";
+    }
+  }
+  preloadNeighbors();
+
+  function stopAnimation() {
+    for (const animation of animations) animation.cancel();
+    animations = [];
+    if (exiting) {
+      exiting.classList.remove("v2-page-exiting");
+      exiting.inert = false;
+      exiting = null;
+    }
+  }
+
+  function show(section) {
+    if (!section || section === active) return;
+    stopAnimation();
+    const previous = active;
+    active = section;
+    previous.classList.remove("v2-page-current");
+    active.classList.add("v2-page-current");
+    preloadNeighbors();
+    if (reducedMotion.matches || typeof active.animate !== "function") return;
+
+    exiting = previous;
+    previous.classList.add("v2-page-exiting");
+    previous.inert = true;
+    const direction = Math.sign(sections.indexOf(active) - sections.indexOf(previous));
+    const timing = { duration: 420, easing: "ease-in-out" };
+    const leaving = previous.animate({ transform: ["translateY(0)", "translateY(" + (-direction * 100) + "%)"] }, timing);
+    const arriving = active.animate({ transform: ["translateY(" + (direction * 100) + "%)", "translateY(0)"] }, timing);
+    animations = [leaving, arriving];
+    arriving.finished.then(() => {
+      if (animations.includes(arriving)) stopAnimation();
+    }, () => {});
+  }
+
+  function navigate(section, anchor) {
+    if (!section || section === active) return;
+    const state = { ...history.state, overviewSection: section.id };
+    if (anchor) history.pushState(state, "", anchor.href);
+    else history.replaceState(state, "");
+    show(section);
+  }
+
+  function step(direction) {
+    if (!animations.length) navigate(sections[sections.indexOf(active) + direction]);
+  }
 
   main.addEventListener("touchstart", (event) => {
     start = mobilePaging.matches && event.touches.length === 1 ? event.touches[0] : null;
@@ -144,32 +196,63 @@ function enableOverviewSwipes() {
     const threshold = Math.min(80, Math.max(45, height * .1));
     if (Math.abs(dy) < threshold || Math.abs(dy) < Math.abs(dx) * 1.25) return;
 
-    const current = Math.round(main.scrollTop / height);
-    if (Math.abs(main.scrollTop - sections[current].offsetTop) > 1) return;
-    const target = sections[current + (dy < 0 ? 1 : -1)];
-    if (target) scrollToOverviewSection(target);
+    step(dy < 0 ? 1 : -1);
   }, { passive: false });
 
   main.addEventListener("touchcancel", () => { start = null; }, { passive: true });
+
+  main.addEventListener("wheel", event => {
+    if (!mobilePaging.matches || event.ctrlKey || !event.deltaY || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+    const newGesture = event.timeStamp - lastWheelTime > 180;
+    lastWheelTime = event.timeStamp;
+    if (newGesture) step(Math.sign(event.deltaY));
+  }, { passive: true });
+
+  main.addEventListener("click", event => {
+    if (!mobilePaging.matches || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const anchor = event.target.closest(".v2-chapter-footer a");
+    if (!anchor) return;
+    const section = findOverviewSection(sections, anchor.hash);
+    if (!section) return;
+    event.preventDefault();
+    navigate(section, anchor);
+    if (event.detail === 0) section.querySelector(".v2-cta a, .v2-chapter-footer a")?.focus({ preventScroll: true });
+  });
+
+  const restore = () => {
+    if (mobilePaging.matches) {
+      show(sections.find(section => section.id === history.state?.overviewSection) ||
+        findOverviewSection(sections, location.hash) || sections[0]);
+    }
+  };
+  addEventListener("popstate", restore);
+  addEventListener("hashchange", restore);
+  mobilePaging.addEventListener("change", () => {
+    stopAnimation();
+    preloadNeighbors();
+    if (!mobilePaging.matches) active.scrollIntoView({ block: "start", behavior: "instant" });
+  });
+}
+
+function findOverviewSection(sections, hash) {
+  return sections.find(section => "#" + encodeURIComponent(section.id) === hash);
 }
 
 function mountOverview(project, rooms, title, returnRoom) {
   main.innerHTML = cover(project, rooms, title) +
     rooms.map((room, index) => chapter(room, rooms, index, title.label)).join("");
+  const sections = [...main.querySelectorAll(".v2-screen")];
+  const target = sections.find(section => section.id === returnRoom) ||
+    (mobilePaging.matches && sections.find(section => section.id === history.state?.overviewSection)) ||
+    findOverviewSection(sections, location.hash);
+  setupOverviewPaging(sections, target || sections[0]);
   document.documentElement.classList.add("v2-overview-page");
   fitCoverHeadline();
-  enableOverviewSwipes();
-  const target = rooms.find(room => returnRoom
-    ? room.slug === returnRoom
-    : new URL("#" + encodeURIComponent(room.slug), base).hash === location.hash);
-  const section = document.getElementById(target?.slug || location.hash.slice(1));
-  if (section) {
-    scrollToOverviewSection(section, "instant");
-    if (!returnRoom || !touchScreen.matches) {
-      section.querySelector(".v2-cta a, .v2-chapter-footer a")?.focus({ preventScroll: true });
-    }
+  if (target) {
+    if (!mobilePaging.matches) target.scrollIntoView({ block: "start", behavior: "instant" });
+    if (!returnRoom || !touchScreen.matches) target.querySelector(".v2-cta a, .v2-chapter-footer a")?.focus({ preventScroll: true });
   }
-  return section || main.querySelector(".v2-intro");
+  return target || sections[0];
 }
 
 function enableImageZoom(surface, getImage, { expandBeyondStage = false, onFit } = {}) {
@@ -264,14 +347,15 @@ function enableImageZoom(surface, getImage, { expandBeyondStage = false, onFit }
 
 function mountRoom(room, index, projectLabel) {
   const frames = room.frames;
-  const back = new URL("#" + new URLSearchParams({ room: room.slug }), base).href;
+  const back = new URL("#" + new URLSearchParams({ room: room.slug }), base);
+  if (buildVersion) back.searchParams.set("v", buildVersion);
   const total = number(frames.length);
   let current = -1;
   let desired = 0;
   let swipe = null;
   let revision = 0;
   main.innerHTML = '<article class="v2-screen v2-room-view v2-' + room.layout + '">' +
-    header("", projectLabel + " / " + number(index + 1), "", back) +
+    header("", projectLabel + " / " + number(index + 1), "", back.href) +
     '<div class="v2-view-title"><h1>' + escape(room.title) + '</h1></div><div class="v2-stage"></div>' +
     '<div class="v2-frame-info"><span aria-live="polite"></span><button type="button">Полный кадр</button></div>' +
     '<div class="v2-frame-steps">' +
@@ -451,12 +535,15 @@ try {
     destination = mountOverview({ ...project, cover: coverFrame }, rooms, title, returnRoom);
   }
   await prepareSlideImages(destination);
-  if (!roomSlug && returnRoom && returnRoom === destination.id && location.hash === returnHash) {
-    // The return fragment is handled here so the browser cannot jump to it during the transition.
-    if (root.classList.contains("v2-page-loading")) scrollToOverviewSection(destination, "instant");
+  if (!roomSlug && returnRoom && returnRoom === destination.id && location.hash === returnHash &&
+    (!mobilePaging.matches || destination.classList.contains("v2-page-current"))) {
+    if (!mobilePaging.matches && root.classList.contains("v2-page-loading")) {
+      destination.scrollIntoView({ block: "start", behavior: "instant" });
+    }
     const url = new URL(location.href);
     url.hash = encodeURIComponent(returnRoom);
-    history.replaceState(history.state, "", url);
+    if (url.searchParams.get("v") === buildVersion) url.searchParams.delete("v");
+    history.replaceState({ ...history.state, overviewSection: returnRoom }, "", url);
   }
 } catch (error) {
   main.querySelector(".v2-status").textContent = "Не удалось открыть проект. Обновите страницу";

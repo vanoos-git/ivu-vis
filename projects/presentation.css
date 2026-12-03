@@ -386,22 +386,24 @@ html:has(.v2-original[open]) { overflow: hidden; }
     scroll-snap-type: none;
   }
   .v2-overview-page #project-content {
-    position: relative;
+    position: fixed;
+    inset: 0 0 auto;
     height: 100vh;
     height: 100dvh;
-    overflow: hidden auto;
-    overscroll-behavior-y: none;
-    scroll-snap-type: y mandatory;
-    scrollbar-width: none;
+    overflow: clip;
     touch-action: pan-x;
   }
   .v2-overview-page .v2-screen:is(.v2-intro, .v2-chapter) {
+    position: absolute;
+    inset: 0;
     height: 100%;
     min-height: 0;
-    scroll-snap-stop: always;
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .v2-overview-page #project-content { scroll-behavior: smooth; }
+  .v2-overview-page .v2-screen:not(.v2-page-current, .v2-page-exiting) {
+    display: none;
+  }
+  .v2-overview-page .v2-screen.v2-page-current {
+    z-index: 1;
   }
 }
 
