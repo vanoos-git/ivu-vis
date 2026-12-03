@@ -13,7 +13,7 @@
   background: var(--surface);
 }
 
-.v2-green-page {
+.v2-green-page, :root.v2-viewer-page {
   --surface: var(--green);
   --text: var(--ivory);
   --rule: #626659;
