@@ -386,6 +386,7 @@ html:has(.v2-original[open]) { overflow: hidden; }
     scroll-snap-type: none;
   }
   .v2-overview-page #project-content {
+    position: relative;
     height: 100vh;
     height: 100dvh;
     overflow: hidden auto;

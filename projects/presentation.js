@@ -109,6 +109,14 @@ function fitCoverHeadline() {
   new ResizeObserver(fit).observe(headline);
 }
 
+function scrollToOverviewSection(section, behavior = "auto") {
+  if (mobilePaging.matches) {
+    main.scrollTo({ top: section.offsetTop, behavior });
+  } else {
+    section.scrollIntoView({ block: "start", behavior });
+  }
+}
+
 function enableOverviewSwipes() {
   const sections = [...main.querySelectorAll(".v2-screen")];
   let start = null;
@@ -137,30 +145,31 @@ function enableOverviewSwipes() {
     if (Math.abs(dy) < threshold || Math.abs(dy) < Math.abs(dx) * 1.25) return;
 
     const current = Math.round(main.scrollTop / height);
-    if (Math.abs(main.scrollTop - current * height) > 1) return;
-    sections[current + (dy < 0 ? 1 : -1)]?.scrollIntoView({ block: "start" });
+    if (Math.abs(main.scrollTop - sections[current].offsetTop) > 1) return;
+    const target = sections[current + (dy < 0 ? 1 : -1)];
+    if (target) scrollToOverviewSection(target);
   }, { passive: false });
 
   main.addEventListener("touchcancel", () => { start = null; }, { passive: true });
 }
 
-function mountOverview(project, rooms, title) {
+function mountOverview(project, rooms, title, returnRoom) {
   main.innerHTML = cover(project, rooms, title) +
     rooms.map((room, index) => chapter(room, rooms, index, title.label)).join("");
   document.documentElement.classList.add("v2-overview-page");
   fitCoverHeadline();
   enableOverviewSwipes();
-  let section = main.querySelector(".v2-intro");
-  if (location.hash) {
-    const target = rooms.find((room) => new URL("#" + encodeURIComponent(room.slug), base).hash === location.hash);
-    const destination = document.getElementById(target?.slug || location.hash.slice(1));
-    if (destination) {
-      section = destination;
-      section.scrollIntoView({ behavior: "instant" });
+  const target = rooms.find(room => returnRoom
+    ? room.slug === returnRoom
+    : new URL("#" + encodeURIComponent(room.slug), base).hash === location.hash);
+  const section = document.getElementById(target?.slug || location.hash.slice(1));
+  if (section) {
+    scrollToOverviewSection(section, "instant");
+    if (!returnRoom || !touchScreen.matches) {
       section.querySelector(".v2-cta a, .v2-chapter-footer a")?.focus({ preventScroll: true });
     }
   }
-  return section;
+  return section || main.querySelector(".v2-intro");
 }
 
 function enableImageZoom(surface, getImage, { expandBeyondStage = false, onFit } = {}) {
@@ -255,7 +264,7 @@ function enableImageZoom(surface, getImage, { expandBeyondStage = false, onFit }
 
 function mountRoom(room, index, projectLabel) {
   const frames = room.frames;
-  const back = new URL("#" + encodeURIComponent(room.slug), base).href;
+  const back = new URL("#" + new URLSearchParams({ room: room.slug }), base).href;
   const total = number(frames.length);
   let current = -1;
   let desired = 0;
@@ -425,6 +434,8 @@ try {
   const project = await response.json();
   const title = projectTitleParts(project);
   const rooms = readRooms(project);
+  const returnHash = location.hash;
+  const returnRoom = new URLSearchParams(returnHash.slice(1)).get("room");
   let destination;
   if (roomSlug) {
     const index = rooms.findIndex(room => room.slug === roomSlug);
@@ -437,9 +448,16 @@ try {
   } else {
     if (!project.cover && !rooms.length) throw new Error("Нет визуализаций");
     const coverFrame = project.cover ? normalizeFrame(project.cover, project.title, 0) : rooms[0].hero;
-    destination = mountOverview({ ...project, cover: coverFrame }, rooms, title);
+    destination = mountOverview({ ...project, cover: coverFrame }, rooms, title, returnRoom);
   }
   await prepareSlideImages(destination);
+  if (!roomSlug && returnRoom && returnRoom === destination.id && location.hash === returnHash) {
+    // The return fragment is handled here so the browser cannot jump to it during the transition.
+    if (root.classList.contains("v2-page-loading")) scrollToOverviewSection(destination, "instant");
+    const url = new URL(location.href);
+    url.hash = encodeURIComponent(returnRoom);
+    history.replaceState(history.state, "", url);
+  }
 } catch (error) {
   main.querySelector(".v2-status").textContent = "Не удалось открыть проект. Обновите страницу";
   console.error(error);
