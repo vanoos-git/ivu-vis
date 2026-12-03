@@ -3,6 +3,7 @@ const base = new URL(main.dataset.project, location.href);
 const roomSlug = main.dataset.room || new URLSearchParams(location.search).get("room");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const touchScreen = matchMedia("(any-pointer: coarse)");
+const mobilePaging = matchMedia("(max-width: 1023px)");
 const number = (value) => String(value).padStart(2, "0");
 const usesGreenTheme = (roomIndex) => roomIndex % 2 === 0;
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -108,11 +109,47 @@ function fitCoverHeadline() {
   new ResizeObserver(fit).observe(headline);
 }
 
+function enableOverviewSwipes() {
+  const sections = [...main.querySelectorAll(".v2-screen")];
+  let start = null;
+
+  main.addEventListener("touchstart", (event) => {
+    start = mobilePaging.matches && event.touches.length === 1 ? event.touches[0] : null;
+  }, { passive: true });
+
+  main.addEventListener("touchmove", (event) => {
+    if (!start || !event.cancelable) return;
+    const touch = event.touches[0];
+    if (Math.hypot(touch.clientX - start.clientX, touch.clientY - start.clientY) > 10) event.preventDefault();
+  }, { passive: false });
+
+  main.addEventListener("touchend", (event) => {
+    if (!start) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.clientX;
+    const dy = touch.clientY - start.clientY;
+    start = null;
+    if (!mobilePaging.matches || event.touches.length) return;
+    if (event.cancelable && Math.hypot(dx, dy) > 10) event.preventDefault();
+
+    const height = main.clientHeight;
+    const threshold = Math.min(80, Math.max(45, height * .1));
+    if (Math.abs(dy) < threshold || Math.abs(dy) < Math.abs(dx) * 1.25) return;
+
+    const current = Math.round(main.scrollTop / height);
+    if (Math.abs(main.scrollTop - current * height) > 1) return;
+    sections[current + (dy < 0 ? 1 : -1)]?.scrollIntoView({ block: "start" });
+  }, { passive: false });
+
+  main.addEventListener("touchcancel", () => { start = null; }, { passive: true });
+}
+
 function mountOverview(project, rooms, title) {
   main.innerHTML = cover(project, rooms, title) +
     rooms.map((room, index) => chapter(room, rooms, index, title.label)).join("");
   document.documentElement.classList.add("v2-overview-page");
   fitCoverHeadline();
+  enableOverviewSwipes();
   let section = main.querySelector(".v2-intro");
   if (location.hash) {
     const target = rooms.find((room) => new URL("#" + encodeURIComponent(room.slug), base).hash === location.hash);
