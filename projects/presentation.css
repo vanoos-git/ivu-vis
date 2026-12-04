@@ -232,6 +232,11 @@ html:has(.v2-original[open]) { overflow: hidden; }
 
 .v2-intro .v2-cover-note > :first-child { grid-column: 1 / -1; }
 .v2-intro > .v2-chapter-footer { grid-area: 5 / 1 / 6 / -1; }
+.v2-intro-single .v2-cover-image img { object-position: right bottom; }
+.v2-intro-single > .v2-cta {
+  grid-area: 5 / 6 / 6 / -1;
+  margin-block-end: clamp(12px, 2svh, 28px);
+}
 
 .project-overview .v2-chapter {
   --chapter-gap: clamp(8px, 1.15svh, 18px);
@@ -347,6 +352,9 @@ html:has(.v2-original[open]) { overflow: hidden; }
   .v2-intro .v2-cover-note > :first-child:empty { display: none; }
   .v2-cover-note b { font-size: clamp(16px, 4.5vw, 26px); }
   .v2-cover-note small { font-size: clamp(7px, 2vw, 9px); }
+  .v2-intro-single .v2-cover-image img { object-position: center bottom; }
+  .v2-intro-single > .v2-cta { grid-area: 4 / 1 / 5 / -1; margin-block-end: 0; }
+  .v2-intro-single > .v2-cover-note { grid-area: 5 / 1 / 6 / -1; }
 
   .project-overview .v2-chapter {
     grid-template-columns: minmax(0, 1fr);

@@ -32,6 +32,14 @@ function galleryPhoto(frame, room, options) {
     '" aria-label="Смотреть ракурсы — ' + escape(room.title) + '">' + picture(frame, options) + '</a>';
 }
 
+function galleryLink(room) {
+  const frames = room.frames.length;
+  const plural = new Intl.PluralRules("ru").select(frames);
+  const word = { one: "ракурс", few: "ракурса" }[plural] || "ракурсов";
+  return '<div class="v2-cta"><a href="' + escape(roomGalleryURL(room)) +
+    '">Смотреть ' + frames + ' ' + word + ' <span aria-hidden="true">↗</span></a></div>';
+}
+
 function header(right, leftMeta, rightMeta, back) {
   return '<header class="v2-header"><div class="v2-top">' +
     (back ? '<a href="' + escape(back) + '"><span aria-hidden="true">←</span> К проекту</a><b class="v2-brand">IVU</b>' :
@@ -58,20 +66,22 @@ function projectTitleParts(project) {
   return { lead, headline, label: [lead, headline].filter(Boolean).join(" ") };
 }
 
-function cover(project, rooms, { lead, headline }) {
+function cover(project, rooms, { lead, headline }, singleRoom) {
   const count = new Set(rooms.flatMap(room => room.frames.map(imageURL))).size;
   const { category = "Проект", caption = [] } = project.presentation?.cover || {};
-  return '<section class="v2-screen v2-intro" id="intro" aria-labelledby="v2-title">' +
+  const roomAttribute = singleRoom ? ' data-room="' + escape(singleRoom.slug) + '"' : "";
+  return '<section class="v2-screen v2-intro' + (singleRoom ? ' v2-intro-single' : '') +
+    '" id="intro" aria-labelledby="v2-title"' + roomAttribute + '>' +
     header(escape(project.presentation?.type || project.subtitle || "Визуализация"), category, "01 / 01") +
     '<h1 id="v2-title" class="v2-cover-title">' + (lead ? '<span>' + escape(lead) + '</span>' : '') +
     '<strong>' + escape(headline.toLocaleUpperCase("ru")) + '</strong></h1>' +
     '<div class="v2-cover-image">' +
       picture(project.cover, { priority: true }) +
-    '</div><div class="v2-cover-note">' +
+    '</div>' + (singleRoom ? galleryLink(singleRoom) : "") + '<div class="v2-cover-note">' +
       '<span>' + caption.map(escape).join("<br>") + '</span><span><b>' + number(rooms.length) +
       '</b><small>Помещения</small></span><span><b>' + count +
       '</b><small>Кадров</small></span></div>' +
-    chapterFooter(0, rooms.length, rooms[0]?.slug) + '</section>';
+    (singleRoom ? "" : chapterFooter(0, rooms.length, rooms[0]?.slug)) + '</section>';
 }
 
 function chapter(room, rooms, index, projectLabel) {
@@ -80,9 +90,6 @@ function chapter(room, rooms, index, projectLabel) {
   const slug = escape(room.slug);
   const headline = '<h2 id="title-' + slug + '">' + escape(room.title) + '</h2>';
   const pageNumber = '<span aria-hidden="true">' + n + '</span>';
-  const frames = room.frames.length;
-  const plural = new Intl.PluralRules("ru").select(frames);
-  const frameWord = { one: "ракурс", few: "ракурса" }[plural] || "ракурсов";
   const themeClass = usesGreenTheme(index) ? " v2-green-page" : "";
   return '<section class="v2-screen v2-chapter v2-' + room.layout + themeClass + '" id="' + slug +
     '" aria-labelledby="title-' + slug + '">' +
@@ -93,8 +100,7 @@ function chapter(room, rooms, index, projectLabel) {
     '</p><span class="v2-desktop-frame-count">' + number(room.frames.indexOf(room.hero) + 1) + ' / ' + count +
     '<small>Ракурс</small></span></div>' +
     '<div class="v2-photo v2-desktop-preview">' + galleryPhoto(room.preview, room, { decorative: room.preview === room.hero }) + '</div>' +
-    '<div class="v2-cta"><a href="' + escape(roomGalleryURL(room)) +
-    '">Смотреть ' + frames + ' ' + frameWord + ' <span aria-hidden="true">↗</span></a></div></div>' +
+    galleryLink(room) + '</div>' +
     chapterFooter(index + 1, rooms.length, rooms[index + 1]?.slug) + '</section>';
 }
 
@@ -238,11 +244,11 @@ function findOverviewSection(sections, hash) {
   return sections.find(section => "#" + encodeURIComponent(section.id) === hash);
 }
 
-function mountOverview(project, rooms, title, returnRoom) {
-  main.innerHTML = cover(project, rooms, title) +
-    rooms.map((room, index) => chapter(room, rooms, index, title.label)).join("");
+function mountOverview(project, rooms, title, returnSection, singleRoom) {
+  main.innerHTML = cover(project, rooms, title, singleRoom) +
+    (singleRoom ? "" : rooms.map((room, index) => chapter(room, rooms, index, title.label)).join(""));
   const sections = [...main.querySelectorAll(".v2-screen")];
-  const target = sections.find(section => section.id === returnRoom) ||
+  const target = sections.find(section => section.id === returnSection) ||
     (mobilePaging.matches && sections.find(section => section.id === history.state?.overviewSection)) ||
     findOverviewSection(sections, location.hash);
   setupOverviewPaging(sections, target || sections[0]);
@@ -250,7 +256,7 @@ function mountOverview(project, rooms, title, returnRoom) {
   fitCoverHeadline();
   if (target) {
     if (!mobilePaging.matches) target.scrollIntoView({ block: "start", behavior: "instant" });
-    if (!returnRoom || !touchScreen.matches) target.querySelector(".v2-cta a, .v2-chapter-footer a")?.focus({ preventScroll: true });
+    if (!returnSection || !touchScreen.matches) target.querySelector(".v2-cta a, .v2-chapter-footer a")?.focus({ preventScroll: true });
   }
   return target || sections[0];
 }
@@ -518,8 +524,10 @@ try {
   const project = await response.json();
   const title = projectTitleParts(project);
   const rooms = readRooms(project);
+  const singleRoom = (project.groups?.length ?? rooms.length) === 1 && rooms.length === 1 ? rooms[0] : null;
   const returnHash = location.hash;
   const returnRoom = new URLSearchParams(returnHash.slice(1)).get("room");
+  const returnSection = singleRoom && returnRoom === singleRoom.slug ? "intro" : returnRoom;
   let destination;
   if (roomSlug) {
     const index = rooms.findIndex(room => room.slug === roomSlug);
@@ -532,18 +540,18 @@ try {
   } else {
     if (!project.cover && !rooms.length) throw new Error("Нет визуализаций");
     const coverFrame = project.cover ? normalizeFrame(project.cover, project.title, 0) : rooms[0].hero;
-    destination = mountOverview({ ...project, cover: coverFrame }, rooms, title, returnRoom);
+    destination = mountOverview({ ...project, cover: coverFrame }, rooms, title, returnSection, singleRoom);
   }
   await prepareSlideImages(destination);
-  if (!roomSlug && returnRoom && returnRoom === destination.id && location.hash === returnHash &&
+  if (!roomSlug && returnSection && returnSection === destination.id && location.hash === returnHash &&
     (!mobilePaging.matches || destination.classList.contains("v2-page-current"))) {
     if (!mobilePaging.matches && root.classList.contains("v2-page-loading")) {
       destination.scrollIntoView({ block: "start", behavior: "instant" });
     }
     const url = new URL(location.href);
-    url.hash = encodeURIComponent(returnRoom);
+    url.hash = returnSection === "intro" ? "" : encodeURIComponent(returnSection);
     if (url.searchParams.get("v") === buildVersion) url.searchParams.delete("v");
-    history.replaceState({ ...history.state, overviewSection: returnRoom }, "", url);
+    history.replaceState({ ...history.state, overviewSection: returnSection }, "", url);
   }
 } catch (error) {
   main.querySelector(".v2-status").textContent = "Не удалось открыть проект. Обновите страницу";
