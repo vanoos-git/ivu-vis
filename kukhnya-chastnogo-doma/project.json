@@ -15,26 +15,26 @@
         {
           "file": "Kitchen_01_Hero001_0000-2.webp",
           "folder": "pomeshchenie-1",
-          "width": 1875,
-          "height": 2500
+          "width": 2250,
+          "height": 3000
         },
         {
           "file": "Kitchen_02_Front001_0000-2.webp",
           "folder": "pomeshchenie-1",
-          "width": 1500,
-          "height": 2000
+          "width": 2250,
+          "height": 3000
         },
         {
           "file": "Kitchen_04_Peninsula001_0000-2.webp",
           "folder": "pomeshchenie-1",
-          "width": 1875,
-          "height": 2500
+          "width": 2250,
+          "height": 3000
         },
         {
           "file": "Kitchen_05_Worktop001_0000-2.webp",
           "folder": "pomeshchenie-1",
-          "width": 1875,
-          "height": 2500
+          "width": 2250,
+          "height": 3000
         }
       ],
       "presentation": {
@@ -42,16 +42,14 @@
         "startsWithCover": false,
         "teaser": [
           "Уютный уголок"
-        ],
-        "preview": "Kitchen_01_Hero001_0000-2.webp",
-        "hero": "Kitchen_01_Hero001_0000-2.webp"
+        ]
       }
     }
   ],
   "cover": {
     "file": "Kitchen_01_Hero001_0000-2.webp",
     "folder": "pomeshchenie-1",
-    "width": 1875,
-    "height": 2500
+    "width": 2250,
+    "height": 3000
   }
 }
