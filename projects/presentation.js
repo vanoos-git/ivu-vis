@@ -15,6 +15,13 @@ function imageURL(frame) {
   return new URL(encodeURIComponent(frame.folder) + "/" + encodeURIComponent(frame.file), base).href;
 }
 
+function originalImageURL(frame) {
+  const name = frame.original;
+  if (typeof name !== "string" || !name.trim() || name === "." || name === ".." ||
+      /[\\/:]/u.test(name)) return imageURL(frame);
+  return new URL(encodeURIComponent(frame.folder) + "/originals/" + encodeURIComponent(name), base).href;
+}
+
 function picture(frame, { priority = false, decorative = false } = {}) {
   const dimensions = frame.width > 0 && frame.height > 0
     ? ' width="' + Number(frame.width) + '" height="' + Number(frame.height) + '"'
@@ -441,8 +448,15 @@ function mountRoom(room, index, projectLabel) {
   function openOriginal() {
     if (!frames[current] || dialog.open) return;
     originalZoom.reset();
-    original.src = imageURL(frames[current]);
-    original.alt = frames[current].alt;
+    const frame = frames[current];
+    const previewURL = imageURL(frame);
+    const originalURL = originalImageURL(frame);
+    original.alt = frame.alt;
+    original.onerror = originalURL === previewURL ? null : () => {
+      original.onerror = null;
+      original.src = previewURL;
+    };
+    original.src = originalURL;
     dialog.showModal();
   }
   full.addEventListener("click", openOriginal);
