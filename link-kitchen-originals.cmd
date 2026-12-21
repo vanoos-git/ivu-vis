@@ -15,13 +15,13 @@ if (-not (Test-Path -LiteralPath (Join-Path $root 'update-ivu-vis.cmd') -PathTyp
     throw 'Put link-kitchen-originals.cmd next to update-ivu-vis.cmd.'
 }
 $project = Get-Content -Raw -Encoding UTF8 -LiteralPath $path | ConvertFrom-Json
-$rooms = @($project.groups | Where-Object { $_.folder -ceq 'pomeshchenie-1' })
+$rooms = @($project.groups | Where-Object { $_.id -ceq 'pomeshchenie-1' })
 if ($rooms.Count -ne 1 -or $rooms[0].images.Count -lt 1) { throw 'Kitchen room not found in project.json.' }
 $room = $rooms[0]
 $roomPath = Join-Path $kitchen $room.folder
 $mastersPath = Join-Path $roomPath 'originals'
 if (-not (Test-Path -LiteralPath $mastersPath -PathType Container)) {
-    throw 'Put the originals inside kukhnya-chastnogo-doma\pomeshchenie-1\originals.'
+    throw "Put the originals inside $mastersPath."
 }
 $previews = @(Get-ChildItem -LiteralPath $roomPath -File | Where-Object Extension -ieq '.webp')
 $masters = @(Get-ChildItem -LiteralPath $mastersPath -File | Where-Object {

@@ -1,0 +1,56 @@
+{
+  "title": "Терраса",
+  "subtitle": "3D-визуализация",
+  "presentation": {
+    "cover": {}
+  },
+  "groups": [
+    {
+      "id": "pomeshchenie-1",
+      "folder": "terrasa",
+      "title": "Терраса",
+      "images": [
+        {
+          "file": "Terrasa_001.webp",
+          "folder": "terrasa",
+          "width": 2250,
+          "height": 3000,
+          "original": "Terrasa_001.png"
+        },
+        {
+          "file": "Terrasa_002.webp",
+          "folder": "terrasa",
+          "width": 3000,
+          "height": 2250,
+          "original": "Terrasa_002.png"
+        },
+        {
+          "file": "Terrasa_003.webp",
+          "folder": "terrasa",
+          "width": 2250,
+          "height": 3000,
+          "original": "Terrasa_003.png"
+        },
+        {
+          "file": "Terrasa_004.webp",
+          "folder": "terrasa",
+          "width": 2250,
+          "height": 3000,
+          "original": "Terrasa_004.png"
+        }
+      ],
+      "presentation": {
+        "layout": "living",
+        "startsWithCover": false,
+        "hero": "Terrasa_001.webp"
+      }
+    }
+  ],
+  "cover": {
+    "file": "Terrasa_001.webp",
+    "folder": "terrasa",
+    "width": 2250,
+    "height": 3000,
+    "original": "Terrasa_001.png"
+  }
+}
