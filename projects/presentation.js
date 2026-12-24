@@ -1,7 +1,6 @@
 const main = document.querySelector("#project-content");
 const base = new URL(main.dataset.project, location.href);
 const roomSlug = main.dataset.room || new URLSearchParams(location.search).get("room");
-const buildVersion = new URL(import.meta.url).searchParams.get("v");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const touchScreen = matchMedia("(any-pointer: coarse)");
 const mobilePaging = matchMedia("(max-width: 1023px)");
@@ -22,36 +21,29 @@ function originalImageURL(frame) {
   return new URL(encodeURIComponent(frame.folder) + "/originals/" + encodeURIComponent(name), base).href;
 }
 
-function picture(frame, { priority = false, decorative = false } = {}) {
+function picture(frame, { priority = false } = {}) {
   const dimensions = frame.width > 0 && frame.height > 0
     ? ' width="' + Number(frame.width) + '" height="' + Number(frame.height) + '"'
     : '';
-  return '<img src="' + escape(imageURL(frame)) + '"' + dimensions + ' alt="' + escape(decorative ? "" : frame.alt) +
+  return '<img src="' + escape(imageURL(frame)) + '"' + dimensions + ' alt="' + escape(frame.alt) +
     '" decoding="async" ' + (priority ? 'fetchpriority="high"' : 'loading="lazy"') + '>';
 }
 
-function roomGalleryURL(room) {
-  return room.staticPage ? "./" + encodeURIComponent(room.slug) + "/" : "?" + new URLSearchParams({ room: room.slug });
+function mosaic(room) {
+  const count = room.frames.length;
+  const columns = Math.ceil(Math.sqrt(count));
+  const rows = Math.ceil(count / columns);
+  return '<div class="v2-mosaic" style="--count:' + count + ';--columns:' + columns + ';--rows:' + rows + '">' +
+    room.frames.map((frame, i) =>
+      '<button class="v2-tile" type="button" aria-haspopup="dialog" aria-label="Открыть ракурс ' +
+      number(i + 1) + ' — ' + escape(frame.alt) + '" style="--delay:' + Math.min(i * 65, 450) +
+      'ms;--span:' + (i === 0 ? 1 + columns * rows - count : 1) + '">' + picture(frame) + '</button>'
+    ).join("") + '</div>';
 }
 
-function galleryPhoto(frame, room, options) {
-  return '<a class="v2-photo-link" href="' + escape(roomGalleryURL(room)) +
-    '" aria-label="Смотреть ракурсы — ' + escape(room.title) + '">' + picture(frame, options) + '</a>';
-}
-
-function galleryLink(room) {
-  const frames = room.frames.length;
-  const plural = new Intl.PluralRules("ru").select(frames);
-  const word = { one: "ракурс", few: "ракурса" }[plural] || "ракурсов";
-  return '<div class="v2-cta"><a href="' + escape(roomGalleryURL(room)) +
-    '">Смотреть ' + frames + ' ' + word + ' <span aria-hidden="true">↗</span></a></div>';
-}
-
-function header(right, leftMeta, rightMeta, back) {
-  return '<header class="v2-header"><div class="v2-top">' +
-    (back ? '<a href="' + escape(back) + '"><span aria-hidden="true">←</span> К проекту</a><b class="v2-brand">IVU</b>' :
-      '<b class="v2-brand">IVU</b><span>' + right + '</span>') +
-    '</div><div class="v2-meta"><span>' + escape(leftMeta) + '</span><span class="v2-meta-right">' +
+function header(right, leftMeta, rightMeta) {
+  return '<header class="v2-header"><div class="v2-top"><b class="v2-brand">IVU</b><span>' +
+    right + '</span></div><div class="v2-meta"><span>' + escape(leftMeta) + '</span><span>' +
     rightMeta + '</span></div></header>';
 }
 
@@ -82,9 +74,9 @@ function cover(project, rooms, { lead, headline }, singleRoom) {
     header(escape(project.presentation?.type || project.subtitle || "Визуализация"), category, "01 / 01") +
     '<h1 id="v2-title" class="v2-cover-title">' + (lead ? '<span>' + escape(lead) + '</span>' : '') +
     '<strong>' + escape(headline.toLocaleUpperCase("ru")) + '</strong></h1>' +
-    '<div class="v2-cover-image">' +
-      picture(project.cover, { priority: true }) +
-    '</div>' + (singleRoom ? galleryLink(singleRoom) : "") + '<div class="v2-cover-note">' +
+    (singleRoom ? mosaic(singleRoom) :
+      '<div class="v2-cover-image">' + picture(project.cover, { priority: true }) + '</div>') +
+    '<div class="v2-cover-note">' +
       '<span>' + caption.map(escape).join("<br>") + '</span><span><b>' + number(rooms.length) +
       '</b><small>Помещения</small></span><span><b>' + count +
       '</b><small>Кадров</small></span></div>' +
@@ -93,21 +85,17 @@ function cover(project, rooms, { lead, headline }, singleRoom) {
 
 function chapter(room, rooms, index, projectLabel) {
   const n = number(index + 1);
-  const count = number(room.frames.length);
   const slug = escape(room.slug);
   const headline = '<h2 id="title-' + slug + '">' + escape(room.title) + '</h2>';
   const pageNumber = '<span aria-hidden="true">' + n + '</span>';
   const themeClass = usesGreenTheme(index) ? " v2-green-page" : "";
-  return '<section class="v2-screen v2-chapter v2-' + room.layout + themeClass + '" id="' + slug +
+  return '<section class="v2-screen v2-chapter' + themeClass + '" id="' + slug +
     '" aria-labelledby="title-' + slug + '">' +
     header("Проект / 01", projectLabel, n + " — " + number(rooms.length)) +
     '<div class="v2-chapter-main"><div class="v2-chapter-heading">' +
     '<div class="v2-big-number">' + pageNumber + '</div><div class="v2-chapter-title">' + headline + '</div></div></div>' +
     '<div class="v2-chapter-angles"><div class="v2-desktop-copy"><p>' + room.teaser.map((line) => '<span>' + escape(line) + '</span>').join("") +
-    '</p><span class="v2-desktop-frame-count">' + number(room.frames.indexOf(room.hero) + 1) + ' / ' + count +
-    '<small>Ракурс</small></span></div>' +
-    '<div class="v2-photo v2-desktop-preview">' + galleryPhoto(room.preview, room, { decorative: room.preview === room.hero }) + '</div>' +
-    galleryLink(room) + '</div>' +
+    '</p></div>' + mosaic(room) + '</div>' +
     chapterFooter(index + 1, rooms.length, rooms[index + 1]?.slug) + '</section>';
 }
 
@@ -124,6 +112,14 @@ function fitCoverHeadline() {
 }
 
 function setupOverviewPaging(sections, initialSection) {
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add("v2-visible");
+      observer.unobserve(entry.target);
+    }
+  });
+  main.querySelectorAll(".v2-mosaic").forEach(grid => observer.observe(grid));
   let active = initialSection;
   let animations = [];
   let exiting = null;
@@ -229,7 +225,7 @@ function setupOverviewPaging(sections, initialSection) {
     if (!section) return;
     event.preventDefault();
     navigate(section, anchor);
-    if (event.detail === 0) section.querySelector(".v2-cta a, .v2-chapter-footer a")?.focus({ preventScroll: true });
+    if (event.detail === 0) section.querySelector(".v2-tile, .v2-chapter-footer a")?.focus({ preventScroll: true });
   });
 
   const restore = () => {
@@ -263,7 +259,6 @@ function mountOverview(project, rooms, title, returnSection, singleRoom) {
   fitCoverHeadline();
   if (target) {
     if (!mobilePaging.matches) target.scrollIntoView({ block: "start", behavior: "instant" });
-    if (!returnSection || !touchScreen.matches) target.querySelector(".v2-cta a, .v2-chapter-footer a")?.focus({ preventScroll: true });
   }
   return target || sections[0];
 }
@@ -347,7 +342,8 @@ function enableImageZoom(surface, getImage, { expandBeyondStage = false, onFit }
     previous = previous && (scale > 1 || event.touches.length > 1) ? gesture(event.touches) : null;
   }, { passive: true });
   surface.addEventListener("touchcancel", () => { previous = null; }, { passive: true });
-  new ResizeObserver(() => render()).observe(surface);
+  const observer = new ResizeObserver(() => render());
+  observer.observe(surface);
   function reset() {
     previous = null;
     scale = 1;
@@ -355,48 +351,88 @@ function enableImageZoom(surface, getImage, { expandBeyondStage = false, onFit }
     surface.classList.remove("v2-zoomed");
     getImage()?.style.removeProperty("transform");
   }
-  return { reset, isZoomed: () => scale > 1 };
+  return { reset, disconnect: () => observer.disconnect(), isZoomed: () => scale > 1 };
 }
 
-function mountRoom(room, index, projectLabel) {
+function openViewer(room, tiles, initial) {
   const frames = room.frames;
-  const back = new URL("#" + new URLSearchParams({ room: room.slug }), base);
-  if (buildVersion) back.searchParams.set("v", buildVersion);
   const total = number(frames.length);
   let current = -1;
-  let desired = 0;
+  let desired = initial;
   let swipe = null;
   let revision = 0;
-  main.innerHTML = '<article class="v2-screen v2-room-view v2-' + room.layout + '">' +
-    header("", projectLabel + " / " + number(index + 1), "", back.href) +
-    '<div class="v2-view-title"><h1>' + escape(room.title) + '</h1></div><div class="v2-stage"></div>' +
-    '<div class="v2-frame-info"><span aria-live="polite"></span><button type="button">Полный кадр</button></div>' +
-    '<div class="v2-frame-steps">' +
-      '<button class="v2-frame-arrow" type="button" aria-label="Предыдущий ракурс" disabled>←</button>' +
+  let closing = false;
+  const viewer = document.createElement("dialog");
+  viewer.className = "v2-viewer v2-green-page";
+  viewer.setAttribute("aria-label", room.title);
+  viewer.innerHTML = '<button class="v2-close" aria-label="Закрыть" autofocus>×</button>' +
+    '<button class="v2-frame-arrow" aria-label="Предыдущий ракурс">←</button>' +
+    '<div class="v2-stage"></div>' +
+    '<button class="v2-frame-arrow" aria-label="Следующий ракурс">→</button>' +
+    '<div class="v2-frame-info"><b></b><span aria-live="polite"></span><button>Полный кадр</button></div>' +
       '<div class="v2-frame-progress">' + frames.map((frame, i) => '<button type="button" aria-label="Ракурс ' + number(i + 1) +
         ': ' + escape(frame.label) + '"></button>').join("") + '</div>' +
-      '<button class="v2-frame-arrow" type="button" aria-label="Следующий ракурс" disabled>→</button></div>' +
-    '</article><dialog class="v2-original" aria-label="Полный кадр"><button type="button" aria-label="Закрыть">×</button><img alt="" draggable="false"></dialog>';
-  const stage = main.querySelector(".v2-stage");
-  const counter = main.querySelector(".v2-meta-right");
-  const caption = main.querySelector(".v2-frame-info span");
-  const full = main.querySelector(".v2-frame-info button");
-  const steps = [...main.querySelectorAll(".v2-frame-progress button")];
-  const [previousArrow, nextArrow] = main.querySelectorAll(".v2-frame-arrow");
-  const dialog = main.querySelector("dialog");
+    '<dialog class="v2-original" aria-label="Полный кадр"><button aria-label="Закрыть">×</button><img alt="" draggable="false"></dialog>';
+  document.body.append(viewer);
+  viewer.showModal();
+  const stage = viewer.querySelector(".v2-stage");
+  const counter = viewer.querySelector(".v2-frame-info b");
+  const caption = viewer.querySelector(".v2-frame-info span");
+  const full = viewer.querySelector(".v2-frame-info button");
+  const steps = [...viewer.querySelectorAll(".v2-frame-progress button")];
+  const [previousArrow, nextArrow] = viewer.querySelectorAll(".v2-frame-arrow");
+  const dialog = viewer.querySelector("dialog");
   const original = dialog.querySelector("img");
   const stageZoom = enableImageZoom(stage, () => stage.lastElementChild, { expandBeyondStage: true });
   const originalZoom = enableImageZoom(dialog, () => original, { onFit: () => dialog.close() });
-  const previews = new Map();
-  const readIndex = () => Math.min(frames.length - 1, Math.max(0, (Number(new URLSearchParams(location.search).get("frame")) || 1) - 1 | 0));
-  function preload(i) {
-    if (!frames[i] || previews.has(i)) return;
-    const img = new Image();
-    img.src = imageURL(frames[i]);
-    previews.set(i, img);
+  // Match the cropped thumbnail to the fitted image without stretching it.
+  function transition(reverse) {
+    if (reducedMotion.matches) return;
+    const tile = tiles[current];
+    const thumb = tile.querySelector("img");
+    const from = tile.getBoundingClientRect();
+    const to = stage.getBoundingClientRect();
+    const ratio = thumb.naturalWidth / thumb.naturalHeight || frames[current].width / frames[current].height || 1;
+    const width = Math.min(to.width, to.height * ratio);
+    const scale = Math.max(from.width, from.height * ratio) / width;
+    const dx = from.left + from.width / 2 - to.left - to.width / 2;
+    const dy = from.top + from.height / 2 - to.top - to.height / 2;
+    const top = (to.height - from.height / scale) / 2;
+    const left = (to.width - from.width / scale) / 2;
+    const timing = { duration: reverse ? 260 : 400, direction: reverse ? "reverse" : "normal", easing: "ease-in-out" };
+    viewer.animate({ backgroundColor: ["transparent", getComputedStyle(viewer).backgroundColor] }, timing);
+    for (const control of viewer.children) {
+      if (control !== stage) control.animate({ opacity: [0, 1] }, timing);
+    }
+    return stage.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, clipPath: `inset(${top}px ${left}px)` },
+      { transform: "none", clipPath: "inset(0px)" }
+    ], timing);
   }
-  async function select(i, updateURL = true) {
-    if (!frames[i] || i === desired && current === i) return;
+
+  async function closeViewer() {
+    if (closing) return;
+    closing = true;
+    revision++;
+    stageZoom.reset();
+    stage.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+    const animation = transition(true);
+    if (animation) await animation.finished.catch(() => {});
+    stageZoom.disconnect();
+    originalZoom.disconnect();
+    viewer.close();
+    viewer.remove();
+    if (tiles[current].getClientRects().length) tiles[current].focus({ preventScroll: true });
+  }
+  viewer.querySelector(".v2-close").onclick = closeViewer;
+  viewer.addEventListener("cancel", event => {
+    event.preventDefault();
+    closeViewer();
+  });
+  stage.onclick = () => { if (!stageZoom.isZoomed()) closeViewer(); };
+
+  async function select(i) {
+    if (closing || !frames[i] || i === desired && current === i) return;
     desired = i;
     const request = ++revision;
     const frame = frames[i];
@@ -409,12 +445,13 @@ function mountRoom(room, index, projectLabel) {
     }
     img.draggable = false;
     img.src = imageURL(frame);
-    previews.set(i, img);
+
     if (current !== -1) {
       await img.decode().catch(() => {});
       if (request !== revision) return;
     }
     const previous = stage.lastElementChild;
+    previous?.getAnimations().forEach(animation => animation.cancel());
     const direction = i < current ? -1 : 1;
     stageZoom.reset();
     stage.replaceChildren();
@@ -432,19 +469,19 @@ function mountRoom(room, index, projectLabel) {
     counter.textContent = number(i + 1) + " / " + total;
     caption.textContent = frame.label;
     steps.forEach((button, position) => button.setAttribute("aria-current", position === i ? "true" : "false"));
-    if (updateURL) {
-      const url = new URL(location.href);
-      if (i) url.searchParams.set("frame", number(i + 1));
-      else url.searchParams.delete("frame");
-      history.replaceState(null, "", url);
-    }
-    preload(i - 1);
-    preload(i + 1);
   }
   previousArrow.addEventListener("click", () => select(desired - 1));
   nextArrow.addEventListener("click", () => select(desired + 1));
   steps.forEach((button, i) => button.addEventListener("click", () => select(i)));
-  addEventListener("popstate", () => select(readIndex(), false));
+  let lastWheel = -Infinity;
+  viewer.addEventListener("wheel", event => {
+    if (event.ctrlKey || dialog.open || stageZoom.isZoomed()) return;
+    event.preventDefault();
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    if (!delta || event.timeStamp - lastWheel < 350) return;
+    lastWheel = event.timeStamp;
+    select(desired + Math.sign(delta));
+  }, { passive: false });
   function openOriginal() {
     if (!frames[current] || dialog.open) return;
     originalZoom.reset();
@@ -465,7 +502,7 @@ function mountRoom(room, index, projectLabel) {
     if (event.target === dialog && event.pointerType !== "touch" && !touchScreen.matches) dialog.close();
   });
   dialog.addEventListener("close", originalZoom.reset);
-  document.addEventListener("keydown", (event) => {
+  viewer.addEventListener("keydown", (event) => {
     if (dialog.open || event.altKey || event.ctrlKey || event.metaKey) return;
     if (["ArrowLeft", "ArrowRight"].includes(event.key)) {
       event.preventDefault();
@@ -484,8 +521,8 @@ function mountRoom(room, index, projectLabel) {
     swipe = null;
     if (Math.abs(dx) >= 40 && Math.abs(dx) >= Math.abs(dy) * 1.4) select(desired + (dx < 0 ? 1 : -1));
   }, { passive: true });
-  select(readIndex(), false);
-  return stage;
+  select(initial);
+  transition(false);
 }
 
 function normalizeFrame(entry, title, index, folder = "images") {
@@ -504,11 +541,8 @@ function readRooms(project) {
       .replace(/[^\p{L}\p{N}_-]+/gu, "-") || "room-" + (index + 1);
     const frames = entries.map((frame, i) => normalizeFrame(frame, group.title, i, group.folder));
     const hero = frames.find((frame) => frame.file === config.hero) || frames[0];
-    const preview = frames.find((frame) => frame.file === config.preview) ||
-      frames.find((frame) => frame !== hero) || hero;
     const teaser = Array.isArray(config.teaser) && config.teaser.length ? config.teaser : [group.title];
-    const layout = ["living", "laundry", "wardrobe"].includes(config.layout) ? config.layout : "living";
-    return [{ slug, layout, title: group.title, staticPage: Boolean(group.folder) || config.staticPage === true, teaser, hero, preview, frames }];
+    return [{ slug, title: group.title, teaser, hero, frames }];
   });
 }
 
@@ -527,7 +561,6 @@ for (const type of ["gesturestart", "gesturechange"]) {
     if (touchScreen.matches) event.preventDefault();
   }, { passive: false });
 }
-root.classList.toggle("v2-viewer-page", Boolean(roomSlug));
 root.classList.add("v2-page-loading");
 const releaseTransition = () => root.classList.remove("v2-page-loading");
 // Keep the outgoing page visible while the destination layout and first images load.
@@ -538,35 +571,28 @@ try {
   const project = await response.json();
   const title = projectTitleParts(project);
   const rooms = readRooms(project);
-  const singleRoom = (project.groups?.length ?? rooms.length) === 1 && rooms.length === 1 ? rooms[0] : null;
-  const returnHash = location.hash;
-  const returnRoom = new URLSearchParams(returnHash.slice(1)).get("room");
-  const returnSection = singleRoom && returnRoom === singleRoom.slug ? "intro" : returnRoom;
-  let destination;
-  if (roomSlug) {
-    const index = rooms.findIndex(room => room.slug === roomSlug);
-    if (index < 0) throw new Error("Неизвестное помещение");
-    if (!main.dataset.room) {
-      document.body.classList.remove("project-overview");
-      document.title = rooms[index].title + " — " + project.title;
-    }
-    destination = mountRoom(rooms[index], index, title.label);
-  } else {
-    if (!project.cover && !rooms.length) throw new Error("Нет визуализаций");
-    const coverFrame = project.cover ? normalizeFrame(project.cover, project.title, 0) : rooms[0].hero;
-    destination = mountOverview({ ...project, cover: coverFrame }, rooms, title, returnSection, singleRoom);
+  const singleRoom = rooms.length === 1 ? rooms[0] : null;
+  if (!project.cover && !rooms.length) throw new Error("Нет визуализаций");
+  const requested = roomSlug || new URLSearchParams(location.hash.slice(1)).get("room");
+  const room = rooms.find(item => item.slug === requested);
+  const returnSection = room && (singleRoom ? "intro" : room.slug);
+  const frame = Number(new URLSearchParams(location.search).get("frame")) - 1;
+  if (roomSlug && !room) throw new Error("Неизвестное помещение");
+  if (room) {
+    const url = new URL(base);
+    if (!singleRoom) url.hash = encodeURIComponent(room.slug);
+    history.replaceState({ overviewSection: returnSection }, "", url);
+    document.title = project.title;
   }
+  document.body.classList.add("project-overview");
+  const coverFrame = project.cover ? normalizeFrame(project.cover, project.title, 0) : rooms[0].hero;
+  const destination = mountOverview({ ...project, cover: coverFrame }, rooms, title, returnSection, singleRoom);
+  main.querySelectorAll(".v2-mosaic").forEach((grid, index) => {
+    const tiles = [...grid.querySelectorAll(".v2-tile")];
+    tiles.forEach((tile, i) => tile.onclick = () => openViewer(rooms[index], tiles, i));
+    if (room === rooms[index] && tiles[frame]) openViewer(room, tiles, frame);
+  });
   await prepareSlideImages(destination);
-  if (!roomSlug && returnSection && returnSection === destination.id && location.hash === returnHash &&
-    (!mobilePaging.matches || destination.classList.contains("v2-page-current"))) {
-    if (!mobilePaging.matches && root.classList.contains("v2-page-loading")) {
-      destination.scrollIntoView({ block: "start", behavior: "instant" });
-    }
-    const url = new URL(location.href);
-    url.hash = returnSection === "intro" ? "" : encodeURIComponent(returnSection);
-    if (url.searchParams.get("v") === buildVersion) url.searchParams.delete("v");
-    history.replaceState({ ...history.state, overviewSection: returnSection }, "", url);
-  }
 } catch (error) {
   main.querySelector(".v2-status").textContent = "Не удалось открыть проект. Обновите страницу";
   console.error(error);
