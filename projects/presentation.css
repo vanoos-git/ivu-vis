@@ -122,17 +122,25 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
   border-top: 1px solid var(--rule);
 }
 .v2-chapter-footer > * {
+  position: relative;
   min-height: 44px;
   gap: 7px;
   text-transform: uppercase;
   font: bold .625rem/1 var(--sans);
 }
 .v2-chapter-footer > * > :first-child { margin-inline-end: auto; }
-.v2-down, .v2-chapter-footer > div::after { width: 1px; height: 16px; margin-inline: 4px; }
-.v2-chapter-footer > div::after { content: ""; }
-.v2-down { background: currentColor; position: relative; }
+.v2-down, .v2-chapter-footer > div:has(> span)::after { width: 1px; height: 16px; margin-inline: 4px; }
+.v2-chapter-footer > div:has(> span)::after { content: ""; }
+.v2-next::after { content: ""; position: absolute; inset: 0; }
+.v2-down { pointer-events: none; background: currentColor; position: relative; }
 .v2-down::after { content: ""; position: absolute; bottom: 0; left: -2px; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg); }
-.v2-chapter-segments { display: flex; gap: clamp(8px, .7vw, 14px); }
+.v2-chapter-segments { display: flex; gap: clamp(8px, .7vw, 14px); min-width: 0; }
+.v2-chapter-segments a { position: relative; display: flex; align-items: center; min-width: 0; height: 44px; cursor: pointer; }
+.v2-chapter-segments a::after { content: ""; position: absolute; inset: 0 -4px; }
+.presentation .v2-chapter-segments a:focus-visible { outline-offset: -2px; }
+@media (hover: hover) {
+  .v2-chapter-segments a:hover i { height: 4px; }
+}
 .v2-chapter-segments i { width: clamp(36px, 4vw, 76px); height: 2px; background: currentColor; }
 .v2-chapter-segments i:not(.active) { opacity: .24; }
 .v2-screen .v2-cover-title { color: inherit; font: 400 clamp(30px, 3.65vw, 65px)/1.05 var(--serif); letter-spacing: 0; }

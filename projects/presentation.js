@@ -79,17 +79,18 @@ function header(right, leftMeta, rightMeta) {
     rightMeta + '</span></div></header>';
 }
 
-function chapterFooter(index, total, target) {
+function chapterFooter(index, rooms) {
+  const target = rooms[index];
   const label = index === 0 ? "Листайте вниз" : "Прокрутка";
-  const detail = index === 0 ? '' :
-    '<span class="v2-chapter-segments" aria-label="Глава ' + index + ' из ' + total + '">' +
-      Array.from({ length: total }, (_, i) => '<i' + (i < index ? ' class="active"' : '') + '></i>').join("") +
-      '</span>';
+  const next = target
+    ? '<a class="v2-next" href="#' + encodeURIComponent(target.slug) + '">' + label + '</a>'
+    : '<span>' + label + '</span>';
+  const segments = index === 0 ? "" : '<nav class="v2-chapter-segments" aria-label="Помещения">' +
+    rooms.map((room, i) => '<a href="#' + encodeURIComponent(room.slug) + '" aria-label="' +
+      escape(room.title) + '"' + (i + 1 === index ? ' aria-current="location"' : '') +
+      '><i' + (i < index ? ' class="active"' : '') + '></i></a>').join("") + '</nav>';
   const arrow = target ? '<i class="v2-down" aria-hidden="true"></i>' : '';
-  const content = '<span>' + label + '</span>' + detail + arrow;
-  return '<footer class="v2-chapter-footer">' + (target
-    ? '<a href="#' + encodeURIComponent(target) + '">' + content + '</a>'
-    : '<div>' + content + '</div>') + '</footer>';
+  return '<footer class="v2-chapter-footer"><div>' + next + segments + arrow + '</div></footer>';
 }
 
 function projectTitleParts(project) {
@@ -112,7 +113,7 @@ function cover(project, rooms, { lead, headline }, singleRoom) {
       '<span>' + caption.map(escape).join("<br>") + '</span><span><b>' + number(rooms.length) +
       '</b><small>Помещения</small></span><span><b>' + count +
       '</b><small>Кадров</small></span></div>' +
-    (singleRoom ? "" : chapterFooter(0, rooms.length, rooms[0]?.slug)) + '</section>';
+    (singleRoom ? "" : chapterFooter(0, rooms)) + '</section>';
 }
 
 function chapter(room, rooms, index, projectLabel) {
@@ -128,7 +129,7 @@ function chapter(room, rooms, index, projectLabel) {
     '<div class="v2-big-number">' + pageNumber + '</div><div class="v2-chapter-title">' + headline + '</div></div></div>' +
     '<div class="v2-chapter-angles"><div class="v2-desktop-copy"><p>' + room.teaser.map((line) => '<span>' + escape(line) + '</span>').join("") +
     '</p></div>' + mosaic(room) + '</div>' +
-    chapterFooter(index + 1, rooms.length, rooms[index + 1]?.slug) + '</section>';
+    chapterFooter(index + 1, rooms) + '</section>';
 }
 
 function fitCoverHeadline() {
