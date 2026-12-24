@@ -29,6 +29,38 @@ function picture(frame, { priority = false } = {}) {
     '" decoding="async" ' + (priority ? 'fetchpriority="high"' : 'loading="lazy"') + '>';
 }
 
+// Downsample once at display resolution so fine render details don't alias
+// when the browser composites a moving or cropped image.
+function renderFrame(container) {
+  const img = container?.querySelector("img");
+  if (!img?.naturalWidth || !container.clientWidth || !container.clientHeight) return;
+  const fit = container.classList.contains("v2-tile") ? Math.max : Math.min;
+  const scale = fit(container.clientWidth / img.naturalWidth, container.clientHeight / img.naturalHeight) * devicePixelRatio;
+  let canvas = container.querySelector("canvas");
+  if (scale >= 1) {
+    canvas?.remove();
+    return;
+  }
+  const width = Math.max(1, Math.round(img.naturalWidth * scale));
+  const height = Math.max(1, Math.round(img.naturalHeight * scale));
+  if (canvas?.width === width && canvas.height === height) return;
+  canvas ??= document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(img, 0, 0, width, height);
+  canvas.setAttribute("aria-hidden", "true");
+  if (!canvas.isConnected) container.prepend(canvas);
+}
+
+const sizeOptions = "devicePixelContentBoxSize" in ResizeObserverEntry.prototype
+  ? { box: "device-pixel-content-box" } : {};
+const tileSizes = new ResizeObserver(entries => {
+  for (const entry of entries) renderFrame(entry.target);
+});
+
 function mosaic(room) {
   const count = room.frames.length;
   const columns = Math.ceil(Math.sqrt(count));
@@ -383,7 +415,9 @@ function openViewer(room, tiles, initial) {
   const [previousArrow, nextArrow] = viewer.querySelectorAll(".v2-frame-arrow");
   const dialog = viewer.querySelector("dialog");
   const original = dialog.querySelector("img");
-  const stageZoom = enableImageZoom(stage, () => stage.lastElementChild, { expandBeyondStage: true });
+  const stageZoom = enableImageZoom(stage, () => stage.lastElementChild?.querySelector("img"), { expandBeyondStage: true });
+  const stageSize = new ResizeObserver(() => renderFrame(stage.lastElementChild));
+  stageSize.observe(stage, sizeOptions);
   const originalZoom = enableImageZoom(dialog, () => original, { onFit: () => dialog.close() });
   // Match the cropped thumbnail to the fitted image without stretching it.
   function transition(reverse) {
@@ -418,6 +452,7 @@ function openViewer(room, tiles, initial) {
     stage.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
     const animation = transition(true);
     if (animation) await animation.finished.catch(() => {});
+    stageSize.disconnect();
     stageZoom.disconnect();
     originalZoom.disconnect();
     viewer.close();
@@ -450,6 +485,10 @@ function openViewer(room, tiles, initial) {
       await img.decode().catch(() => {});
       if (request !== revision) return;
     }
+    const slide = document.createElement("div");
+    slide.className = "v2-slide";
+    slide.append(img);
+    img.onload = () => renderFrame(slide);
     const previous = stage.lastElementChild;
     previous?.getAnimations().forEach(animation => animation.cancel());
     const direction = i < current ? -1 : 1;
@@ -457,12 +496,13 @@ function openViewer(room, tiles, initial) {
     stage.replaceChildren();
     if (previous && !reducedMotion.matches && typeof img.animate === "function") {
       previous.setAttribute("aria-hidden", "true");
-      stage.append(previous, img);
+      stage.append(previous, slide);
       previous.animate([{ transform: "translateX(0)" }, { transform: "translateX(" + (-direction * 100) + "%)" }],
         { duration: 425, easing: "ease-in-out", fill: "forwards" }).finished.then(() => previous.remove(), () => previous.remove());
-      img.animate([{ transform: "translateX(" + (direction * 100) + "%)" }, { transform: "translateX(0)" }],
+      slide.animate([{ transform: "translateX(" + (direction * 100) + "%)" }, { transform: "translateX(0)" }],
         { duration: 425, easing: "ease-in-out" });
-    } else stage.append(img);
+    } else stage.append(slide);
+    renderFrame(slide);
     current = i;
     previousArrow.disabled = i === 0;
     nextArrow.disabled = i === frames.length - 1;
@@ -589,7 +629,11 @@ try {
   const destination = mountOverview({ ...project, cover: coverFrame }, rooms, title, returnSection, singleRoom);
   main.querySelectorAll(".v2-mosaic").forEach((grid, index) => {
     const tiles = [...grid.querySelectorAll(".v2-tile")];
-    tiles.forEach((tile, i) => tile.onclick = () => openViewer(rooms[index], tiles, i));
+    tiles.forEach((tile, i) => {
+      tile.onclick = () => openViewer(rooms[index], tiles, i);
+      tile.querySelector("img").onload = () => renderFrame(tile);
+      tileSizes.observe(tile, sizeOptions);
+    });
     if (room === rooms[index] && tiles[frame]) openViewer(room, tiles, frame);
   });
   await prepareSlideImages(destination);
