@@ -5,7 +5,6 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const touchScreen = matchMedia("(any-pointer: coarse)");
 const mobilePaging = matchMedia("(max-width: 1023px)");
 const number = (value) => String(value).padStart(2, "0");
-const usesGreenTheme = (roomIndex) => roomIndex % 2 === 0;
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[char]);
@@ -236,7 +235,7 @@ function cover(project, rooms, { lead, headline }, singleRoom) {
       '<span>' + caption.map(escape).join("<br>") + '</span><span><b>' + number(rooms.length) +
       '</b><small>Помещения</small></span><span><b>' + count +
       '</b><small>Кадров</small></span></div>' +
-    (singleRoom ? "" : chapterFooter(0, rooms)) + '</section>';
+    (singleRoom ? '<div class="v2-cover-end" aria-hidden="true"></div>' : chapterFooter(0, rooms)) + '</section>';
 }
 
 function chapter(room, rooms, index, projectLabel) {
@@ -244,9 +243,8 @@ function chapter(room, rooms, index, projectLabel) {
   const slug = escape(room.slug);
   const headline = '<h2 id="title-' + slug + '">' + escape(room.title) + '</h2>';
   const pageNumber = '<span aria-hidden="true">' + n + '</span>';
-  const themeClass = usesGreenTheme(index) ? " v2-green-page" : "";
   const layoutClass = room.chapterLayout === "row" ? " v2-chapter-row" : "";
-  return '<section class="v2-screen v2-chapter' + themeClass + layoutClass + '" id="' + slug +
+  return '<section class="v2-screen v2-chapter' + layoutClass + '" id="' + slug +
     '" aria-labelledby="title-' + slug + '">' +
     header("Проект / 01", projectLabel, n + " — " + number(rooms.length)) +
     '<div class="v2-chapter-main"><div class="v2-chapter-heading">' +
