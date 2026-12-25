@@ -34,7 +34,10 @@ function picture(frame, { priority = false } = {}) {
 function renderFrame(container) {
   const img = container?.querySelector("img");
   if (!img?.naturalWidth || !container.clientWidth || !container.clientHeight) return;
-  const scale = Math.min(container.clientWidth / img.naturalWidth, container.clientHeight / img.naturalHeight) * devicePixelRatio;
+  const coverTile = !mobilePaging.matches && container.classList.contains("v2-tile") &&
+    container.closest(".v2-chapter-row");
+  const scale = (coverTile ? Math.max : Math.min)(
+    container.clientWidth / img.naturalWidth, container.clientHeight / img.naturalHeight) * devicePixelRatio;
   let canvas = container.querySelector("canvas");
   if (scale >= 1) {
     canvas?.remove();
@@ -71,6 +74,21 @@ function layoutMosaic(grid) {
       Number(img.getAttribute("width")) / Number(img.getAttribute("height")) || 1;
   });
   const gap = Math.min(parseFloat(getComputedStyle(grid).columnGap), Math.min(width, height) / (2 * tiles.length));
+  const chapter = grid.parentElement;
+  if (!mobilePaging.matches && chapter?.parentElement?.classList.contains("v2-chapter-row")) {
+    // Equal-size previews in one centered row. The median source ratio
+    // reduces preview cropping; the full-size viewer keeps each original ratio.
+    const ordered = [...ratios].sort((a, b) => a - b);
+    const mid = Math.floor(ordered.length / 2);
+    const ratio = ordered.length % 2 ? ordered[mid] : (ordered[mid - 1] + ordered[mid]) / 2;
+    const w = Math.min((width - gap * (tiles.length - 1)) / tiles.length, height * ratio);
+    const h = w / ratio;
+    const left = (width - (w * tiles.length + gap * (tiles.length - 1))) / 2;
+    tiles.forEach((tile, i) => Object.assign(tile.style, {
+      left: left + i * (w + gap) + "px", top: (height - h) / 2 + "px", width: w + "px", height: h + "px"
+    }));
+    return;
+  }
   let bestScore = -1;
   let best;
   let bestColumnCounts;
@@ -137,7 +155,6 @@ function layoutMosaic(grid) {
         ratios.slice(Math.round(i * ratios.length / n), Math.round((i + 1) * ratios.length / n))));
     }
   }
-  const chapter = grid.parentElement;
   if (!mobilePaging.matches && chapter?.classList.contains("v2-chapter-angles")) {
     // When one portrait occupies a dominant column, move the entire column to
     // the left without changing frame indices, sizes, or the inter-tile gap.
@@ -160,9 +177,6 @@ function layoutMosaic(grid) {
         best[hero.start][0] = left;
       }
     }
-    // The mosaic may be centered inside its available width. Align the
-    // caption to its actual left edge, not to the edge of the grid.
-    chapter.style.setProperty("--mosaic-left", Math.max(0, Math.min(...best.map(box => box[0]))) + "px");
   }
   best.forEach(([x, y, w, h], i) => Object.assign(tiles[i].style, {
     left: x + "px", top: y + "px", width: w + "px", height: h + "px"
@@ -231,13 +245,13 @@ function chapter(room, rooms, index, projectLabel) {
   const headline = '<h2 id="title-' + slug + '">' + escape(room.title) + '</h2>';
   const pageNumber = '<span aria-hidden="true">' + n + '</span>';
   const themeClass = usesGreenTheme(index) ? " v2-green-page" : "";
-  return '<section class="v2-screen v2-chapter' + themeClass + '" id="' + slug +
+  const layoutClass = room.chapterLayout === "row" ? " v2-chapter-row" : "";
+  return '<section class="v2-screen v2-chapter' + themeClass + layoutClass + '" id="' + slug +
     '" aria-labelledby="title-' + slug + '">' +
     header("Проект / 01", projectLabel, n + " — " + number(rooms.length)) +
     '<div class="v2-chapter-main"><div class="v2-chapter-heading">' +
     '<div class="v2-big-number">' + pageNumber + '</div><div class="v2-chapter-title">' + headline + '</div></div></div>' +
-    '<div class="v2-chapter-angles"><div class="v2-desktop-copy"><p>' + room.teaser.map((line) => '<span>' + escape(line) + '</span>').join("") +
-    '</p></div>' + mosaic(room) + '</div>' +
+    '<div class="v2-chapter-angles">' + mosaic(room) + '</div>' +
     chapterFooter(index + 1, rooms) + '</section>';
 }
 
@@ -691,8 +705,8 @@ function readRooms(project) {
       .replace(/[^\p{L}\p{N}_-]+/gu, "-") || "room-" + (index + 1);
     const frames = entries.map((frame, i) => normalizeFrame(frame, group.title, i, group.folder));
     const hero = frames.find((frame) => frame.file === config.hero) || frames[0];
-    const teaser = Array.isArray(config.teaser) && config.teaser.length ? config.teaser : [group.title];
-    return [{ slug, title: group.title, teaser, hero, frames }];
+    const chapterLayout = config.chapterLayout ?? project.presentation?.chapterLayout ?? "mosaic";
+    return [{ slug, title: group.title, chapterLayout, hero, frames }];
   });
 }
 
