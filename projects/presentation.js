@@ -331,13 +331,22 @@ function setupOverviewPaging(sections, initialSection) {
       const upper = active.querySelector(".v2-header").getBoundingClientRect().bottom;
       const lower = active.querySelector(".v2-chapter-footer, .v2-cover-end").getBoundingClientRect().top;
       const distance = Math.max(1, lower - upper);
-      const timing = { duration: 520, easing: "cubic-bezier(.35,.03,.25,1)" };
+      // A film advance: move a quarter frame, briefly settle, then finish the advance.
+      // Both frames share the exact same displacement and timing.
+      const timing = { duration: 700, easing: "linear" };
       const offset = direction * distance;
+      const filmAdvance = (from, to) => {
+        const pause = from + (to - from) * .25;
+        return [
+          { transform: `translateY(${from}px)`, offset: 0, easing: "cubic-bezier(.3,0,.2,1)" },
+          { transform: `translateY(${pause}px)`, offset: .26 },
+          { transform: `translateY(${pause}px)`, offset: .42, easing: "cubic-bezier(.35,0,.25,1)" },
+          { transform: `translateY(${to}px)`, offset: 1 }
+        ];
+      };
       animations = [
-        ...content(previous).map(element => element.animate(
-          { transform: ["translateY(0)", "translateY(" + (-offset) + "px)"] }, timing)),
-        ...content(active).map(element => element.animate(
-          { transform: ["translateY(" + offset + "px)", "translateY(0)"] }, timing))
+        ...content(previous).map(element => element.animate(filmAdvance(0, -offset), timing)),
+        ...content(active).map(element => element.animate(filmAdvance(offset, 0), timing))
       ];
     } else {
       const timing = { duration: 420, easing: "ease-in-out" };
