@@ -4,6 +4,7 @@ const roomSlug = main.dataset.room || new URLSearchParams(location.search).get("
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const touchScreen = matchMedia("(any-pointer: coarse)");
 const mobilePaging = matchMedia("(max-width: 1023px)");
+const desktopFilmPaging = matchMedia("(min-width: 1024px) and (min-height: 640px)");
 const number = (value) => String(value).padStart(2, "0");
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -275,6 +276,9 @@ function setupOverviewPaging(sections, initialSection) {
   });
   main.querySelectorAll(".v2-mosaic").forEach(grid => observer.observe(grid));
   let active = initialSection;
+  const filmEnabled = () => sections.length > 1 && desktopFilmPaging.matches;
+  const pagingEnabled = () => mobilePaging.matches || filmEnabled();
+  const viewerOpen = () => !!document.querySelector(".v2-viewer[open], .v2-original[open]");
   let animations = [];
   let exiting = null;
   let start = null;
@@ -282,11 +286,15 @@ function setupOverviewPaging(sections, initialSection) {
   active.classList.add("v2-page-current");
 
   function preloadNeighbors() {
-    if (!mobilePaging.matches) return;
+    if (!pagingEnabled()) return;
     const index = sections.indexOf(active);
     for (const neighbor of [sections[index - 1], sections[index + 1]]) {
-      const image = neighbor?.querySelector("img");
-      if (image) image.loading = "eager";
+      if (filmEnabled()) {
+        neighbor?.querySelectorAll("img").forEach(image => { image.loading = "eager"; });
+      } else {
+        const image = neighbor?.querySelector("img");
+        if (image) image.loading = "eager";
+      }
     }
   }
   preloadNeighbors();
@@ -315,10 +323,31 @@ function setupOverviewPaging(sections, initialSection) {
     previous.classList.add("v2-page-exiting");
     previous.inert = true;
     const direction = Math.sign(sections.indexOf(active) - sections.indexOf(previous));
-    const timing = { duration: 420, easing: "ease-in-out" };
-    const leaving = previous.animate({ transform: ["translateY(0)", "translateY(" + (-direction * 100) + "%)"] }, timing);
-    const arriving = active.animate({ transform: ["translateY(" + (direction * 100) + "%)", "translateY(0)"] }, timing);
-    animations = [leaving, arriving];
+    if (filmEnabled()) {
+      // Only move the central composition. Header/footer stay in place and
+      // cover the traveling children at the upper and lower edges.
+      const content = section => [...section.children].filter(element =>
+        !element.matches(".v2-header, .v2-chapter-footer, .v2-cover-end"));
+      const upper = active.querySelector(".v2-header").getBoundingClientRect().bottom;
+      const lower = active.querySelector(".v2-chapter-footer, .v2-cover-end").getBoundingClientRect().top;
+      const distance = Math.max(1, lower - upper);
+      const timing = { duration: 520, easing: "cubic-bezier(.35,.03,.25,1)" };
+      const offset = direction * distance;
+      animations = [
+        ...content(previous).map(element => element.animate(
+          { transform: ["translateY(0)", "translateY(" + (-offset) + "px)"] }, timing)),
+        ...content(active).map(element => element.animate(
+          { transform: ["translateY(" + offset + "px)", "translateY(0)"] }, timing))
+      ];
+    } else {
+      const timing = { duration: 420, easing: "ease-in-out" };
+      animations = [
+        previous.animate({ transform: ["translateY(0)", "translateY(" + (-direction * 100) + "%)"] }, timing),
+        active.animate({ transform: ["translateY(" + (direction * 100) + "%)", "translateY(0)"] }, timing)
+      ];
+    }
+    const arriving = animations[animations.length - 1];
+    if (!arriving) { stopAnimation(); return; }
     arriving.finished.then(() => {
       if (animations.includes(arriving)) stopAnimation();
     }, () => {});
@@ -328,7 +357,11 @@ function setupOverviewPaging(sections, initialSection) {
     if (!section || section === active) return;
     const state = { ...history.state, overviewSection: section.id };
     if (anchor) history.pushState(state, "", anchor.href);
-    else history.replaceState(state, "");
+    else if (filmEnabled()) {
+      const url = new URL(location.href);
+      url.hash = section === sections[0] ? "" : section.id;
+      history.replaceState(state, "", url);
+    } else history.replaceState(state, "");
     show(section);
   }
 
@@ -365,14 +398,27 @@ function setupOverviewPaging(sections, initialSection) {
   main.addEventListener("touchcancel", () => { start = null; }, { passive: true });
 
   main.addEventListener("wheel", event => {
-    if (!mobilePaging.matches || event.ctrlKey || !event.deltaY || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+    if (!pagingEnabled() || viewerOpen() || event.ctrlKey || !event.deltaY || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+    if (filmEnabled() && event.cancelable) event.preventDefault();
     const newGesture = event.timeStamp - lastWheelTime > 180;
     lastWheelTime = event.timeStamp;
     if (newGesture) step(Math.sign(event.deltaY));
-  }, { passive: true });
+  }, { passive: false });
+
+  addEventListener("keydown", event => {
+    if (!filmEnabled() || viewerOpen() || event.defaultPrevented ||
+        event.ctrlKey || event.metaKey || event.altKey ||
+        event.target?.matches?.("input,textarea,select,[contenteditable=true]")) return;
+    const key = event.key;
+    if (!["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(key)) return;
+    event.preventDefault();
+    if (animations.length) return;
+    if (key === "Home" || key === "End") navigate(key === "Home" ? sections[0] : sections[sections.length - 1]);
+    else step(key === "ArrowDown" || key === "PageDown" ? 1 : -1);
+  });
 
   main.addEventListener("click", event => {
-    if (!mobilePaging.matches || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (!pagingEnabled() || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const anchor = event.target.closest(".v2-chapter-footer a");
     if (!anchor) return;
     const section = findOverviewSection(sections, anchor.hash);
@@ -383,18 +429,21 @@ function setupOverviewPaging(sections, initialSection) {
   });
 
   const restore = () => {
-    if (mobilePaging.matches) {
+    if (filmEnabled()) show(findOverviewSection(sections, location.hash) || sections[0]);
+    else if (mobilePaging.matches) {
       show(sections.find(section => section.id === history.state?.overviewSection) ||
         findOverviewSection(sections, location.hash) || sections[0]);
     }
   };
   addEventListener("popstate", restore);
   addEventListener("hashchange", restore);
-  mobilePaging.addEventListener("change", () => {
+  const changePaging = () => {
     stopAnimation();
     preloadNeighbors();
-    if (!mobilePaging.matches) active.scrollIntoView({ block: "start", behavior: "instant" });
-  });
+    if (!pagingEnabled()) active.scrollIntoView({ block: "start", behavior: "instant" });
+  };
+  mobilePaging.addEventListener("change", changePaging);
+  desktopFilmPaging.addEventListener("change", changePaging);
 }
 
 function findOverviewSection(sections, hash) {
@@ -410,9 +459,10 @@ function mountOverview(project, rooms, title, returnSection, singleRoom) {
     findOverviewSection(sections, location.hash);
   setupOverviewPaging(sections, target || sections[0]);
   document.documentElement.classList.add("v2-overview-page");
+  document.documentElement.classList.toggle("v2-film-paging", sections.length > 1);
   fitCoverHeadline();
-  if (target) {
-    if (!mobilePaging.matches) target.scrollIntoView({ block: "start", behavior: "instant" });
+  if (target && !mobilePaging.matches && !(desktopFilmPaging.matches && sections.length > 1)) {
+    target.scrollIntoView({ block: "start", behavior: "instant" });
   }
   return target || sections[0];
 }
