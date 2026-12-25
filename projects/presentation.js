@@ -30,12 +30,11 @@ function picture(frame, { priority = false } = {}) {
 }
 
 // Downsample once at display resolution so fine render details don't alias
-// when the browser composites a moving or cropped image.
+// when the browser composites a moving image.
 function renderFrame(container) {
   const img = container?.querySelector("img");
   if (!img?.naturalWidth || !container.clientWidth || !container.clientHeight) return;
-  const fit = container.classList.contains("v2-tile") ? Math.max : Math.min;
-  const scale = fit(container.clientWidth / img.naturalWidth, container.clientHeight / img.naturalHeight) * devicePixelRatio;
+  const scale = Math.min(container.clientWidth / img.naturalWidth, container.clientHeight / img.naturalHeight) * devicePixelRatio;
   let canvas = container.querySelector("canvas");
   if (scale >= 1) {
     canvas?.remove();
@@ -61,15 +60,96 @@ const tileSizes = new ResizeObserver(entries => {
   for (const entry of entries) renderFrame(entry.target);
 });
 
+// Try contiguous groups in both directions, preserving the frame order.
+function layoutMosaic(grid) {
+  const { width, height } = grid.getBoundingClientRect();
+  if (!width || !height) return;
+  const tiles = [...grid.children];
+  const ratios = tiles.map(tile => {
+    const img = tile.querySelector("img");
+    return img.naturalWidth / img.naturalHeight ||
+      Number(img.getAttribute("width")) / Number(img.getAttribute("height")) || 1;
+  });
+  const gap = Math.min(parseFloat(getComputedStyle(grid).columnGap), Math.min(width, height) / (2 * tiles.length));
+  let bestScore = -1;
+  let best;
+
+  function consider(groups, vertical) {
+    const length = vertical ? height : width;
+    const breadth = vertical ? width : height;
+    const available = breadth - gap * (groups.length - 1);
+    const lines = groups.map(group => {
+      const weights = group.map(r => vertical ? 1 / r : r);
+      const sum = weights.reduce((a, b) => a + b);
+      const spaces = gap * (group.length - 1);
+      return { weights, sum, spaces, limit: (length - spaces) / sum };
+    });
+    // Match outer edges when possible. For a looser arrangement also
+    // try equal thickness, letting short lines end inside the bounds.
+    const factor = lines.reduce((n, l) => n + 1 / l.sum, 0);
+    const inset = lines.reduce((n, l) => n + l.spaces / l.sum, 0);
+    const extent = Math.min(length, (available + inset) / factor);
+    for (const uniform of [false, true]) {
+      const sizes = lines.map(l => uniform ? Math.min(l.limit, available / lines.length)
+        : (extent - l.spaces) / l.sum);
+      if (sizes.some(size => size <= 0)) continue;
+      let cross = (available - sizes.reduce((a, b) => a + b)) / 2;
+      const boxes = [];
+      let score = 0;
+      lines.forEach(({ weights, sum, spaces }, i) => {
+        const size = sizes[i];
+        let along = (length - size * sum - spaces) / 2;
+        for (const weight of weights) {
+          const span = weight * size;
+          boxes.push(vertical ? [cross, along, size, span] : [along, cross, span, size]);
+          // Reward coverage without letting a large frame dwarf the others.
+          score += Math.sqrt(span * size);
+          along += span + gap;
+        }
+        cross += size + gap;
+      });
+      if (score > bestScore + 0.001) {
+        bestScore = score;
+        best = boxes;
+      }
+    }
+  }
+
+  function tryGroups(groups) {
+    consider(groups, false);
+    consider(groups, true);
+  }
+  if (tiles.length <= 9) {
+    for (let mask = 0; mask < 2 ** (tiles.length - 1); mask++) {
+      const groups = [[ratios[0]]];
+      for (let i = 1; i < ratios.length; i++) {
+        if (mask & (1 << (i - 1))) groups.push([]);
+        groups[groups.length - 1].push(ratios[i]);
+      }
+      tryGroups(groups);
+    }
+  } else {
+    // Bound the search for larger galleries.
+    for (let n = 1; n <= tiles.length; n++) {
+      tryGroups(Array.from({ length: n }, (_, i) =>
+        ratios.slice(Math.round(i * ratios.length / n), Math.round((i + 1) * ratios.length / n))));
+    }
+  }
+  best.forEach(([x, y, w, h], i) => Object.assign(tiles[i].style, {
+    left: x + "px", top: y + "px", width: w + "px", height: h + "px"
+  }));
+}
+
+const mosaicSizes = new ResizeObserver(entries => {
+  for (const entry of entries) layoutMosaic(entry.target);
+});
+
 function mosaic(room) {
-  const count = room.frames.length;
-  const columns = Math.ceil(Math.sqrt(count));
-  const rows = Math.ceil(count / columns);
-  return '<div class="v2-mosaic" style="--count:' + count + ';--columns:' + columns + ';--rows:' + rows + '">' +
+  return '<div class="v2-mosaic">' +
     room.frames.map((frame, i) =>
       '<button class="v2-tile" type="button" aria-haspopup="dialog" aria-label="Открыть ракурс ' +
       number(i + 1) + ' — ' + escape(frame.alt) + '" style="--delay:' + Math.min(i * 65, 450) +
-      'ms;--span:' + (i === 0 ? 1 + columns * rows - count : 1) + '">' + picture(frame) + '</button>'
+      'ms">' + picture(frame) + '</button>'
     ).join("") + '</div>';
 }
 
@@ -420,7 +500,7 @@ function openViewer(room, tiles, initial) {
   const stageSize = new ResizeObserver(() => renderFrame(stage.lastElementChild));
   stageSize.observe(stage, sizeOptions);
   const originalZoom = enableImageZoom(dialog, () => original, { onFit: () => dialog.close() });
-  // Match the cropped thumbnail to the fitted image without stretching it.
+  // Match the thumbnail to the fitted image without stretching it.
   function transition(reverse) {
     if (reducedMotion.matches) return;
     const tile = tiles[current];
@@ -429,7 +509,7 @@ function openViewer(room, tiles, initial) {
     const to = stage.getBoundingClientRect();
     const ratio = thumb.naturalWidth / thumb.naturalHeight || frames[current].width / frames[current].height || 1;
     const width = Math.min(to.width, to.height * ratio);
-    const scale = Math.max(from.width, from.height * ratio) / width;
+    const scale = Math.min(from.width, from.height * ratio) / width;
     const dx = from.left + from.width / 2 - to.left - to.width / 2;
     const dy = from.top + from.height / 2 - to.top - to.height / 2;
     const top = (to.height - from.height / scale) / 2;
@@ -630,9 +710,16 @@ try {
   const destination = mountOverview({ ...project, cover: coverFrame }, rooms, title, returnSection, singleRoom);
   main.querySelectorAll(".v2-mosaic").forEach((grid, index) => {
     const tiles = [...grid.querySelectorAll(".v2-tile")];
+    mosaicSizes.observe(grid);
+    layoutMosaic(grid);
     tiles.forEach((tile, i) => {
       tile.onclick = () => openViewer(rooms[index], tiles, i);
-      tile.querySelector("img").onload = () => renderFrame(tile);
+      const image = tile.querySelector("img");
+      image.onload = () => {
+        if (image.naturalWidth * image.getAttribute("height") !== image.naturalHeight * image.getAttribute("width") ||
+            !image.hasAttribute("width")) layoutMosaic(grid);
+        renderFrame(tile);
+      };
       tileSizes.observe(tile, sizeOptions);
     });
     if (room === rooms[index] && tiles[frame]) openViewer(room, tiles, frame);

@@ -158,25 +158,14 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
   object-fit: contain;
 }
 .v2-mosaic {
-  display: grid;
-  container-type: size;
+  position: relative;
+  contain: size;
   min-height: 0;
   min-width: 0;
-  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
   gap: clamp(5px, .7vw, 12px);
 }
-@container (min-aspect-ratio: 4/5) {
-  .v2-mosaic .v2-tile:first-child:nth-last-child(3) { grid-column: auto; grid-row: span 2; }
-}
-.presentation .v2-tile {
-  overflow: hidden;
-  grid-column: span var(--span);
-  cursor: zoom-in;
-  background: color-mix(in srgb, currentColor 6%, transparent);
-}
-.v2-tile { position: relative; }
-.v2-tile :is(img, canvas) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.presentation .v2-tile { position: absolute; cursor: zoom-in; }
+.v2-tile :is(img, canvas) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
 @media (prefers-reduced-motion: no-preference) {
   .v2-visible .v2-tile { animation: v2-reveal .55s ease-out var(--delay) backwards; }
   @keyframes v2-reveal {
@@ -443,11 +432,6 @@ html:has(.v2-original[open]) { overflow: hidden; }
     grid-template-rows: minmax(0, 1fr);
   }
   .v2-chapter-angles > .v2-desktop-copy { align-self: center; gap: 5px; }
-  .v2-mosaic:has(> :last-child:is(:nth-child(3), :nth-child(4))) {
-    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
-    grid-template-rows: minmax(0, 1fr);
-  }
-  .v2-mosaic .v2-tile:first-child:nth-last-child(3) { grid-area: auto; }
   .v2-chapter-angles > .v2-mosaic { grid-column: 2; grid-row: 1; }
   .v2-desktop-copy p { font-size: clamp(17px, 6svh, 25px); }
 }
