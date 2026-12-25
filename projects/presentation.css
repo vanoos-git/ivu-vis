@@ -343,7 +343,16 @@ html:has(.v2-original[open]) { overflow: hidden; }
   .v2-chapter-angles > .v2-desktop-copy {
     margin-inline-start: var(--mosaic-left, 0px);
   }
-  .v2-chapter-heading { max-width: 100%; }
+  .v2-chapter-main {
+    align-content: center;
+    justify-items: center;
+  }
+  .v2-chapter-heading {
+    width: 100%;
+    max-width: 100%;
+    align-items: center;
+    text-align: center;
+  }
   .v2-chapter .v2-chapter-title h2 {
     font-size: clamp(36px, 3.8vw, 60px);
     text-wrap: balance;
