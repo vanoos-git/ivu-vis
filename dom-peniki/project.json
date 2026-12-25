@@ -8,7 +8,10 @@
       "lead": "Дом в",
       "headline": "Пениках",
       "category": "Частный дом",
-      "caption": ["Три пространства", "одного дома"]
+      "caption": [
+        "Три пространства",
+        "одного дома"
+      ]
     }
   },
   "groups": [
@@ -19,6 +22,15 @@
       "caption": "Рабочий стол встроен в систему хранения рядом с зоной отдыха",
       "images": [
         {
+          "folder": "gostinaya",
+          "file": "Guestroom002_0000.webp",
+          "alt": "Зелёный диван у окна в гостиной",
+          "width": 3000,
+          "height": 2250,
+          "label": "Зона отдыха"
+        },
+        {
+          "folder": "gostinaya",
           "file": "Guestroom003_0000.webp",
           "alt": "Гостиная с видом на встроенное хранение",
           "width": 3000,
@@ -26,6 +38,7 @@
           "label": "Встроенное хранение"
         },
         {
+          "folder": "gostinaya",
           "file": "Guestroom001_0000.webp",
           "alt": "Гостиная с рабочим столом и телевизором",
           "width": 2000,
@@ -33,6 +46,7 @@
           "label": "Рабочая зона"
         },
         {
+          "folder": "gostinaya",
           "file": "Guestroom004_0000.webp",
           "alt": "Сверхширокий ракурс гостиной",
           "width": 3000,
@@ -42,7 +56,7 @@
       ],
       "presentation": {
         "layout": "living",
-        "startsWithCover": true,
+        "startsWithCover": false,
         "teaser": [
           "Свет",
           "и тишина"
@@ -56,6 +70,7 @@
       "caption": "Встроенное хранение объединяет раковину и подсвеченную нишу для сушки",
       "images": [
         {
+          "folder": "postirochnaya",
           "file": "laundry003_0000.webp",
           "alt": "Постирочная с подсвеченной нишей для сушки",
           "width": 2000,
@@ -63,6 +78,7 @@
           "label": "Ниша с подсветкой"
         },
         {
+          "folder": "postirochnaya",
           "file": "laundry002_0000.webp",
           "alt": "Постирочная с раковиной и хранением",
           "width": 2000,
@@ -70,6 +86,7 @@
           "label": "Раковина и хранение"
         },
         {
+          "folder": "postirochnaya",
           "file": "laundry001_0000.webp",
           "alt": "Постирочная с двумя стиральными машинами",
           "width": 2250,
@@ -83,7 +100,8 @@
         "teaser": [
           "Свет",
           "в нише"
-        ]
+        ],
+        "startsWithCover": false
       }
     },
     {
@@ -93,6 +111,7 @@
       "caption": "Открытые секции с подсветкой дополняют комод и полки для обуви",
       "images": [
         {
+          "folder": "garderobnaya",
           "file": "Wardrobe001_0000.webp",
           "alt": "Гардеробная с открытыми секциями хранения",
           "width": 2000,
@@ -100,6 +119,7 @@
           "label": "Открытые секции"
         },
         {
+          "folder": "garderobnaya",
           "file": "Wardrobe002_0000.webp",
           "alt": "Гардеробная с комодом и обувными полками",
           "width": 2000,
@@ -107,6 +127,7 @@
           "label": "Комод и полки"
         },
         {
+          "folder": "garderobnaya",
           "file": "Wardrobe003_0000.webp",
           "alt": "Гардеробная с местом для одежды и хранения",
           "width": 2000,
@@ -118,11 +139,46 @@
         "layout": "wardrobe",
         "sectionLabel": "Хранение",
         "mobileCaption": "Один дом. Три пространства",
-        "mobileNote": ["Три", "ракурса"],
+        "mobileNote": [
+          "Три",
+          "ракурса"
+        ],
         "teaser": [
           "Слои",
           "хранения"
-        ]
+        ],
+        "startsWithCover": false
+      }
+    },
+    {
+      "id": "pomeshchenie-4",
+      "folder": "pomeshchenie-4",
+      "title": "Мастер гардеробная",
+      "images": [
+        {
+          "file": "master_wardrobe_001.webp",
+          "folder": "pomeshchenie-4",
+          "width": 2000,
+          "height": 1500,
+          "original": "master_wardrobe_001.png"
+        },
+        {
+          "file": "master_wardrobe_002.webp",
+          "folder": "pomeshchenie-4",
+          "width": 2000,
+          "height": 1500,
+          "original": "master_wardrobe_002.png"
+        },
+        {
+          "file": "master_wardrobe_003.webp",
+          "folder": "pomeshchenie-4",
+          "width": 1500,
+          "height": 2000,
+          "original": "master_wardrobe_003.png"
+        }
+      ],
+      "presentation": {
+        "layout": "living"
       }
     }
   ],
