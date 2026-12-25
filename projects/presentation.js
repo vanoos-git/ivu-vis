@@ -333,14 +333,14 @@ function setupOverviewPaging(sections, initialSection) {
       const distance = Math.max(1, lower - upper);
       // A film advance: move a quarter frame, briefly settle, then finish the advance.
       // Both frames share the exact same displacement and timing.
-      const timing = { duration: 1150, easing: "linear" };
+      const timing = { duration: 826, easing: "linear" };
       const offset = direction * distance;
       const filmAdvance = (from, to) => {
         const pause = from + (to - from) * .25;
         return [
           { transform: `translateY(${from}px)`, offset: 0, easing: "cubic-bezier(.3,0,.2,1)" },
-          { transform: `translateY(${pause}px)`, offset: .26 },
-          { transform: `translateY(${pause}px)`, offset: .44, easing: "cubic-bezier(.35,0,.25,1)" },
+          { transform: `translateY(${pause}px)`, offset: 299 / timing.duration },
+          { transform: `translateY(${pause}px)`, offset: 506 / timing.duration, easing: "cubic-bezier(.35,0,.25,1)" },
           { transform: `translateY(${to}px)`, offset: 1 }
         ];
       };
