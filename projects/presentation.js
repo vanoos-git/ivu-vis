@@ -73,6 +73,7 @@ function layoutMosaic(grid) {
   const gap = Math.min(parseFloat(getComputedStyle(grid).columnGap), Math.min(width, height) / (2 * tiles.length));
   let bestScore = -1;
   let best;
+  let bestColumnCounts;
 
   function consider(groups, vertical) {
     const length = vertical ? height : width;
@@ -111,6 +112,7 @@ function layoutMosaic(grid) {
       if (score > bestScore + 0.001) {
         bestScore = score;
         best = boxes;
+        bestColumnCounts = vertical ? groups.map(group => group.length) : null;
       }
     }
   }
@@ -134,6 +136,33 @@ function layoutMosaic(grid) {
       tryGroups(Array.from({ length: n }, (_, i) =>
         ratios.slice(Math.round(i * ratios.length / n), Math.round((i + 1) * ratios.length / n))));
     }
+  }
+  const chapter = grid.parentElement;
+  if (!mobilePaging.matches && chapter?.classList.contains("v2-chapter-angles")) {
+    // When one portrait occupies a dominant column, move the entire column to
+    // the left without changing frame indices, sizes, or the inter-tile gap.
+    if (bestColumnCounts?.length > 1) {
+      let start = 0;
+      const columns = bestColumnCounts.map(count => {
+        const column = { start, count };
+        start += count;
+        return column;
+      });
+      const hero = columns.find(({ start, count }) => {
+        const [, , w, h] = best[start];
+        return count === 1 && h > w &&
+          best.every(([, , otherW, otherH], i) => i === start || w * h > 1.15 * otherW * otherH);
+      });
+      if (hero?.start > 0) {
+        const left = best[0][0];
+        const shift = best[hero.start][2] + gap;
+        for (let i = 0; i < hero.start; i++) best[i][0] += shift;
+        best[hero.start][0] = left;
+      }
+    }
+    // The mosaic may be centered inside its available width. Align the
+    // caption to its actual left edge, not to the edge of the grid.
+    chapter.style.setProperty("--mosaic-left", Math.max(0, Math.min(...best.map(box => box[0]))) + "px");
   }
   best.forEach(([x, y, w, h], i) => Object.assign(tiles[i].style, {
     left: x + "px", top: y + "px", width: w + "px", height: h + "px"
