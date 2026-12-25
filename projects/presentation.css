@@ -343,15 +343,6 @@ html:has(.v2-original[open]) { overflow: hidden; }
   .project-overview .v2-chapter.v2-chapter-row .v2-chapter-angles {
     grid-area: 3 / 1 / 4 / -1;
   }
-  .v2-chapter-row .v2-chapter-heading {
-    flex-direction: row;
-    justify-content: center;
-    align-items: baseline;
-    gap: clamp(14px, 2vw, 32px);
-  }
-  .v2-chapter-row .v2-big-number {
-    font-size: clamp(44px, 5vw, 82px);
-  }
   .v2-chapter-row .v2-tile :is(img, canvas) { object-fit: cover; }
 }
 
