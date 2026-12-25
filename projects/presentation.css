@@ -323,6 +323,30 @@ html:has(.v2-original[open]) { overflow: hidden; }
 }
 .v2-desktop-copy p span { display: block; }
 .v2-desktop-copy p span + span { font-size: .8em; }
+/* Desktop chapters give the gallery more space and alternate the spread. */
+@media (min-width: 1024px) {
+  .project-overview .v2-chapter {
+    grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+  }
+  .v2-chapter-main { grid-area: 2 / 1 / 3 / 2; }
+  .v2-chapter-angles { grid-area: 2 / 2 / 3 / 3; }
+  .v2-chapter::after { grid-area: 2 / 2 / 3 / 3; }
+  .v2-chapter:nth-child(even of .v2-chapter) {
+    grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+  }
+  .v2-chapter:nth-child(even of .v2-chapter) .v2-chapter-main {
+    grid-area: 2 / 2 / 3 / 3;
+  }
+  .v2-chapter:nth-child(even of .v2-chapter) .v2-chapter-angles {
+    grid-area: 2 / 1 / 3 / 2;
+  }
+  .v2-chapter-heading { max-width: 100%; }
+  .v2-chapter .v2-chapter-title h2 {
+    font-size: clamp(36px, 3.8vw, 60px);
+    text-wrap: balance;
+  }
+}
+
 @media (max-width: 1023px) {
   .presentation { --spread-gap: clamp(12px, 4vw, 22px); }
   .v2-overview-page .v2-intro,
