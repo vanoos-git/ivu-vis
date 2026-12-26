@@ -16,167 +16,258 @@
   },
   "groups": [
     {
-      "id": "Guestroom",
-      "folder": "gostinaya",
-      "title": "Гостиная",
-      "caption": "Рабочий стол встроен в систему хранения рядом с зоной отдыха",
+      "id": "pomeshchenie-1",
+      "folder": "pomeshchenie-1",
+      "title": "Кухня-гостиная",
+      "images": [],
+      "presentation": {
+        "layout": "living"
+      }
+    },
+    {
+      "id": "pomeshchenie-2",
+      "folder": "pomeshchenie-2",
+      "title": "Холл",
+      "images": [],
+      "presentation": {
+        "layout": "living"
+      }
+    },
+    {
+      "id": "pomeshchenie-3",
+      "folder": "pomeshchenie-3",
+      "title": "Гостевая",
       "images": [
         {
-          "folder": "gostinaya",
+          "file": "Guestroom001_0000.webp",
+          "folder": "pomeshchenie-3",
+          "width": 2000,
+          "height": 3000,
+          "original": "Guestroom001_0000.png"
+        },
+        {
           "file": "Guestroom002_0000.webp",
-          "alt": "Зелёный диван у окна в гостиной",
+          "folder": "pomeshchenie-3",
           "width": 3000,
           "height": 2250,
-          "label": "Зона отдыха"
+          "original": "Guestroom002_0000.png"
         },
         {
-          "folder": "gostinaya",
           "file": "Guestroom003_0000.webp",
-          "alt": "Гостиная с видом на встроенное хранение",
+          "folder": "pomeshchenie-3",
           "width": 3000,
           "height": 2786,
-          "label": "Встроенное хранение"
+          "original": "Guestroom003_0000.png"
         },
         {
-          "folder": "gostinaya",
-          "file": "Guestroom001_0000.webp",
-          "alt": "Гостиная с рабочим столом и телевизором",
-          "width": 2000,
-          "height": 3000,
-          "label": "Рабочая зона"
-        },
-        {
-          "folder": "gostinaya",
           "file": "Guestroom004_0000.webp",
-          "alt": "Сверхширокий ракурс гостиной",
+          "folder": "pomeshchenie-3",
           "width": 3000,
           "height": 3000,
-          "label": "Общий ракурс"
+          "original": "Guestroom004_0000.png"
         }
       ],
       "presentation": {
-        "layout": "living",
-        "startsWithCover": false,
-        "teaser": [
-          "Свет",
-          "и тишина"
-        ]
-      }
-    },
-    {
-      "id": "Laundry",
-      "folder": "postirochnaya",
-      "title": "Постирочная",
-      "caption": "Встроенное хранение объединяет раковину и подсвеченную нишу для сушки",
-      "images": [
-        {
-          "folder": "postirochnaya",
-          "file": "laundry003_0000.webp",
-          "alt": "Постирочная с подсвеченной нишей для сушки",
-          "width": 2000,
-          "height": 3000,
-          "label": "Ниша с подсветкой"
-        },
-        {
-          "folder": "postirochnaya",
-          "file": "laundry002_0000.webp",
-          "alt": "Постирочная с раковиной и хранением",
-          "width": 2000,
-          "height": 3000,
-          "label": "Раковина и хранение"
-        },
-        {
-          "folder": "postirochnaya",
-          "file": "laundry001_0000.webp",
-          "alt": "Постирочная с двумя стиральными машинами",
-          "width": 2250,
-          "height": 3000,
-          "label": "Стиральные машины"
-        }
-      ],
-      "presentation": {
-        "layout": "laundry",
-        "mobileCaption": "Из одного материала рождается пространство",
-        "teaser": [
-          "Свет",
-          "в нише"
-        ],
-        "startsWithCover": false
-      }
-    },
-    {
-      "id": "Wardrobe",
-      "folder": "garderobnaya",
-      "title": "Гардеробная",
-      "caption": "Открытые секции с подсветкой дополняют комод и полки для обуви",
-      "images": [
-        {
-          "folder": "garderobnaya",
-          "file": "Wardrobe001_0000.webp",
-          "alt": "Гардеробная с открытыми секциями хранения",
-          "width": 2000,
-          "height": 3000,
-          "label": "Открытые секции"
-        },
-        {
-          "folder": "garderobnaya",
-          "file": "Wardrobe002_0000.webp",
-          "alt": "Гардеробная с комодом и обувными полками",
-          "width": 2000,
-          "height": 3000,
-          "label": "Комод и полки"
-        },
-        {
-          "folder": "garderobnaya",
-          "file": "Wardrobe003_0000.webp",
-          "alt": "Гардеробная с местом для одежды и хранения",
-          "width": 2000,
-          "height": 3000,
-          "label": "Хранение одежды"
-        }
-      ],
-      "presentation": {
-        "layout": "wardrobe",
-        "sectionLabel": "Хранение",
-        "mobileCaption": "Один дом. Три пространства",
-        "mobileNote": [
-          "Три",
-          "ракурса"
-        ],
-        "teaser": [
-          "Слои",
-          "хранения"
-        ],
-        "startsWithCover": false
+        "layout": "living"
       }
     },
     {
       "id": "pomeshchenie-4",
       "folder": "pomeshchenie-4",
+      "title": "Гардеробная",
+      "images": [
+        {
+          "file": "Wardrobe001_0000.webp",
+          "folder": "pomeshchenie-4",
+          "width": 2000,
+          "height": 3000,
+          "original": "Wardrobe001_0000.png"
+        },
+        {
+          "file": "Wardrobe002_0000.webp",
+          "folder": "pomeshchenie-4",
+          "width": 2000,
+          "height": 3000,
+          "original": "Wardrobe002_0000.png"
+        },
+        {
+          "file": "Wardrobe003_0000.webp",
+          "folder": "pomeshchenie-4",
+          "width": 2000,
+          "height": 3000,
+          "original": "Wardrobe003_0000.png"
+        }
+      ],
+      "presentation": {
+        "layout": "living"
+      }
+    },
+    {
+      "id": "pomeshchenie-5",
+      "folder": "pomeshchenie-5",
+      "title": "Постирочная",
+      "images": [
+        {
+          "file": "laundry001.webp",
+          "folder": "pomeshchenie-5",
+          "width": 2000,
+          "height": 3000,
+          "original": "laundry001.png"
+        },
+        {
+          "file": "laundry002.webp",
+          "folder": "pomeshchenie-5",
+          "width": 2000,
+          "height": 3000,
+          "original": "laundry002.png"
+        },
+        {
+          "file": "laundry003.webp",
+          "folder": "pomeshchenie-5",
+          "width": 2000,
+          "height": 3000,
+          "original": "laundry003.png"
+        }
+      ],
+      "presentation": {
+        "layout": "living"
+      }
+    },
+    {
+      "id": "pomeshchenie-6",
+      "folder": "pomeshchenie-6",
+      "title": "Детская 1",
+      "images": [
+        {
+          "file": "Cam_01_Bedroom001.webp",
+          "folder": "pomeshchenie-6",
+          "width": 2000,
+          "height": 1500,
+          "original": "Cam_01_Bedroom001.png"
+        },
+        {
+          "file": "Cam_02_Bed001.webp",
+          "folder": "pomeshchenie-6",
+          "width": 2000,
+          "height": 1500,
+          "original": "Cam_02_Bed001.png"
+        },
+        {
+          "file": "Cam_03_Workspace001.webp",
+          "folder": "pomeshchenie-6",
+          "width": 1500,
+          "height": 2000,
+          "original": "Cam_03_Workspace001.png"
+        },
+        {
+          "file": "Cam_04_Reading_Corner001.webp",
+          "folder": "pomeshchenie-6",
+          "width": 1500,
+          "height": 2000,
+          "original": "Cam_04_Reading_Corner001.png"
+        },
+        {
+          "file": "Cam_05_Storage001.webp",
+          "folder": "pomeshchenie-6",
+          "width": 2000,
+          "height": 1500,
+          "original": "Cam_05_Storage001.png"
+        },
+        {
+          "file": "Cam_06_TV_Wall001.webp",
+          "folder": "pomeshchenie-6",
+          "width": 2000,
+          "height": 1500,
+          "original": "Cam_06_TV_Wall001.png"
+        }
+      ],
+      "presentation": {
+        "layout": "living"
+      }
+    },
+    {
+      "id": "pomeshchenie-7",
+      "folder": "pomeshchenie-7",
+      "title": "Детская 2",
+      "images": [
+        {
+          "file": "Girl_02_Bed001.webp",
+          "folder": "pomeshchenie-7",
+          "width": 2000,
+          "height": 1500,
+          "original": "Girl_02_Bed001.png"
+        },
+        {
+          "file": "Girl_03_Workspace002.webp",
+          "folder": "pomeshchenie-7",
+          "width": 1500,
+          "height": 1500,
+          "original": "Girl_03_Workspace002.png"
+        },
+        {
+          "file": "Girl_04_Reading_Corner001.webp",
+          "folder": "pomeshchenie-7",
+          "width": 2000,
+          "height": 1500,
+          "original": "Girl_04_Reading_Corner001.png"
+        },
+        {
+          "file": "Girl_05_Storage002.webp",
+          "folder": "pomeshchenie-7",
+          "width": 2000,
+          "height": 1500,
+          "original": "Girl_05_Storage002.png"
+        }
+      ],
+      "presentation": {
+        "layout": "living"
+      }
+    },
+    {
+      "id": "pomeshchenie-8",
+      "folder": "pomeshchenie-8",
+      "title": "Мастер-спальня",
+      "images": [],
+      "presentation": {
+        "layout": "living"
+      }
+    },
+    {
+      "id": "pomeshchenie-9",
+      "folder": "pomeshchenie-9",
       "title": "Мастер гардеробная",
       "images": [
         {
           "file": "master_wardrobe_001.webp",
-          "folder": "pomeshchenie-4",
+          "folder": "pomeshchenie-9",
           "width": 2000,
           "height": 1500,
           "original": "master_wardrobe_001.png"
         },
         {
           "file": "master_wardrobe_002.webp",
-          "folder": "pomeshchenie-4",
+          "folder": "pomeshchenie-9",
           "width": 2000,
           "height": 1500,
           "original": "master_wardrobe_002.png"
         },
         {
           "file": "master_wardrobe_003.webp",
-          "folder": "pomeshchenie-4",
+          "folder": "pomeshchenie-9",
           "width": 1500,
           "height": 2000,
           "original": "master_wardrobe_003.png"
         }
       ],
+      "presentation": {
+        "layout": "living"
+      }
+    },
+    {
+      "id": "pomeshchenie-10",
+      "folder": "pomeshchenie-10",
+      "title": "Холл 2",
+      "images": [],
       "presentation": {
         "layout": "living"
       }
