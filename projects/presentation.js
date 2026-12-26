@@ -34,9 +34,7 @@ function picture(frame, { priority = false } = {}) {
 function renderFrame(container) {
   const img = container?.querySelector("img");
   if (!img?.naturalWidth || !container.clientWidth || !container.clientHeight) return;
-  const coverTile = !mobilePaging.matches && container.classList.contains("v2-tile") &&
-    container.closest(".v2-chapter-row");
-  const scale = (coverTile ? Math.max : Math.min)(
+  const scale = Math.min(
     container.clientWidth / img.naturalWidth, container.clientHeight / img.naturalHeight) * devicePixelRatio;
   let canvas = container.querySelector("canvas");
   if (scale >= 1) {
@@ -75,20 +73,6 @@ function layoutMosaic(grid) {
   });
   const gap = Math.min(parseFloat(getComputedStyle(grid).columnGap), Math.min(width, height) / (2 * tiles.length));
   const chapter = grid.parentElement;
-  if (!mobilePaging.matches && chapter?.parentElement?.classList.contains("v2-chapter-row")) {
-    // Equal-size previews in one centered row. The median source ratio
-    // reduces preview cropping; the full-size viewer keeps each original ratio.
-    const ordered = [...ratios].sort((a, b) => a - b);
-    const mid = Math.floor(ordered.length / 2);
-    const ratio = ordered.length % 2 ? ordered[mid] : (ordered[mid - 1] + ordered[mid]) / 2;
-    const w = Math.min((width - gap * (tiles.length - 1)) / tiles.length, height * ratio);
-    const h = w / ratio;
-    const left = (width - (w * tiles.length + gap * (tiles.length - 1))) / 2;
-    tiles.forEach((tile, i) => Object.assign(tile.style, {
-      left: left + i * (w + gap) + "px", top: (height - h) / 2 + "px", width: w + "px", height: h + "px"
-    }));
-    return;
-  }
   let bestScore = -1;
   let best;
   let bestColumnCounts;
@@ -244,8 +228,7 @@ function chapter(room, rooms, index, projectLabel) {
   const slug = escape(room.slug);
   const headline = '<h2 id="title-' + slug + '">' + escape(room.title) + '</h2>';
   const pageNumber = '<span aria-hidden="true">' + n + '</span>';
-  const layoutClass = room.chapterLayout === "row" ? " v2-chapter-row" : "";
-  return '<section class="v2-screen v2-chapter' + layoutClass + '" id="' + slug +
+  return '<section class="v2-screen v2-chapter" id="' + slug +
     '" aria-labelledby="title-' + slug + '">' +
     header("Проект / 01", projectLabel, n + " — " + number(rooms.length)) +
     '<div class="v2-chapter-main"><div class="v2-chapter-heading">' +
@@ -333,14 +316,14 @@ function setupOverviewPaging(sections, initialSection) {
       const distance = Math.max(1, lower - upper);
       // A film advance: move a quarter frame, briefly settle, then finish the advance.
       // Both frames share the exact same displacement and timing.
-      const timing = { duration: 826, easing: "linear" };
+      const timing = { duration: 420, easing: "linear" };
       const offset = direction * distance;
       const filmAdvance = (from, to) => {
         const pause = from + (to - from) * .25;
         return [
           { transform: `translateY(${from}px)`, offset: 0, easing: "cubic-bezier(.3,0,.2,1)" },
-          { transform: `translateY(${pause}px)`, offset: 299 / timing.duration },
-          { transform: `translateY(${pause}px)`, offset: 506 / timing.duration, easing: "cubic-bezier(.35,0,.25,1)" },
+          { transform: `translateY(${pause}px)`, offset: 150 / timing.duration },
+          { transform: `translateY(${pause}px)`, offset: 200 / timing.duration, easing: "cubic-bezier(.35,0,.25,1)" },
           { transform: `translateY(${to}px)`, offset: 1 }
         ];
       };
@@ -762,8 +745,7 @@ function readRooms(project) {
       .replace(/[^\p{L}\p{N}_-]+/gu, "-") || "room-" + (index + 1);
     const frames = entries.map((frame, i) => normalizeFrame(frame, group.title, i, group.folder));
     const hero = frames.find((frame) => frame.file === config.hero) || frames[0];
-    const chapterLayout = config.chapterLayout ?? project.presentation?.chapterLayout ?? "mosaic";
-    return [{ slug, title: group.title, chapterLayout, hero, frames }];
+    return [{ slug, title: group.title, hero, frames }];
   });
 }
 
