@@ -4,8 +4,8 @@ const roomSlug = main.dataset.room || new URLSearchParams(location.search).get("
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const touchScreen = matchMedia("(any-pointer: coarse)");
 const mobilePaging = matchMedia("(max-width: 1023px)");
-const desktopFilmPaging = matchMedia("(min-width: 1024px) and (min-height: 640px)");
 const number = (value) => String(value).padStart(2, "0");
+const usesGreenTheme = (roomIndex) => roomIndex % 2 === 0;
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[char]);
@@ -34,7 +34,9 @@ function picture(frame, { priority = false } = {}) {
 function renderFrame(container) {
   const img = container?.querySelector("img");
   if (!img?.naturalWidth || !container.clientWidth || !container.clientHeight) return;
-  const scale = Math.min(
+  const coverTile = !mobilePaging.matches && container.classList.contains("v2-tile") &&
+    container.closest(".v2-chapter-row");
+  const scale = (coverTile ? Math.max : Math.min)(
     container.clientWidth / img.naturalWidth, container.clientHeight / img.naturalHeight) * devicePixelRatio;
   let canvas = container.querySelector("canvas");
   if (scale >= 1) {
@@ -73,6 +75,20 @@ function layoutMosaic(grid) {
   });
   const gap = Math.min(parseFloat(getComputedStyle(grid).columnGap), Math.min(width, height) / (2 * tiles.length));
   const chapter = grid.parentElement;
+  if (!mobilePaging.matches && chapter?.parentElement?.classList.contains("v2-chapter-row")) {
+    // Equal-size previews in one centered row. The median source ratio
+    // reduces preview cropping; the full-size viewer keeps each original ratio.
+    const ordered = [...ratios].sort((a, b) => a - b);
+    const mid = Math.floor(ordered.length / 2);
+    const ratio = ordered.length % 2 ? ordered[mid] : (ordered[mid - 1] + ordered[mid]) / 2;
+    const w = Math.min((width - gap * (tiles.length - 1)) / tiles.length, height * ratio);
+    const h = w / ratio;
+    const left = (width - (w * tiles.length + gap * (tiles.length - 1))) / 2;
+    tiles.forEach((tile, i) => Object.assign(tile.style, {
+      left: left + i * (w + gap) + "px", top: (height - h) / 2 + "px", width: w + "px", height: h + "px"
+    }));
+    return;
+  }
   let bestScore = -1;
   let best;
   let bestColumnCounts;
@@ -220,7 +236,7 @@ function cover(project, rooms, { lead, headline }, singleRoom) {
       '<span>' + caption.map(escape).join("<br>") + '</span><span><b>' + number(rooms.length) +
       '</b><small>Помещения</small></span><span><b>' + count +
       '</b><small>Кадров</small></span></div>' +
-    (singleRoom ? '<div class="v2-cover-end" aria-hidden="true"></div>' : chapterFooter(0, rooms)) + '</section>';
+    (singleRoom ? "" : chapterFooter(0, rooms)) + '</section>';
 }
 
 function chapter(room, rooms, index, projectLabel) {
@@ -228,7 +244,9 @@ function chapter(room, rooms, index, projectLabel) {
   const slug = escape(room.slug);
   const headline = '<h2 id="title-' + slug + '">' + escape(room.title) + '</h2>';
   const pageNumber = '<span aria-hidden="true">' + n + '</span>';
-  return '<section class="v2-screen v2-chapter" id="' + slug +
+  const themeClass = usesGreenTheme(index) ? " v2-green-page" : "";
+  const layoutClass = room.chapterLayout === "row" ? " v2-chapter-row" : "";
+  return '<section class="v2-screen v2-chapter' + themeClass + layoutClass + '" id="' + slug +
     '" aria-labelledby="title-' + slug + '">' +
     header("Проект / 01", projectLabel, n + " — " + number(rooms.length)) +
     '<div class="v2-chapter-main"><div class="v2-chapter-heading">' +
@@ -259,9 +277,6 @@ function setupOverviewPaging(sections, initialSection) {
   });
   main.querySelectorAll(".v2-mosaic").forEach(grid => observer.observe(grid));
   let active = initialSection;
-  const filmEnabled = () => sections.length > 1 && desktopFilmPaging.matches;
-  const pagingEnabled = () => mobilePaging.matches || filmEnabled();
-  const viewerOpen = () => !!document.querySelector(".v2-viewer[open], .v2-original[open]");
   let animations = [];
   let exiting = null;
   let start = null;
@@ -269,15 +284,11 @@ function setupOverviewPaging(sections, initialSection) {
   active.classList.add("v2-page-current");
 
   function preloadNeighbors() {
-    if (!pagingEnabled()) return;
+    if (!mobilePaging.matches) return;
     const index = sections.indexOf(active);
     for (const neighbor of [sections[index - 1], sections[index + 1]]) {
-      if (filmEnabled()) {
-        neighbor?.querySelectorAll("img").forEach(image => { image.loading = "eager"; });
-      } else {
-        const image = neighbor?.querySelector("img");
-        if (image) image.loading = "eager";
-      }
+      const image = neighbor?.querySelector("img");
+      if (image) image.loading = "eager";
     }
   }
   preloadNeighbors();
@@ -306,40 +317,10 @@ function setupOverviewPaging(sections, initialSection) {
     previous.classList.add("v2-page-exiting");
     previous.inert = true;
     const direction = Math.sign(sections.indexOf(active) - sections.indexOf(previous));
-    if (filmEnabled()) {
-      // Only move the central composition. Header/footer stay in place and
-      // cover the traveling children at the upper and lower edges.
-      const content = section => [...section.children].filter(element =>
-        !element.matches(".v2-header, .v2-chapter-footer, .v2-cover-end"));
-      const upper = active.querySelector(".v2-header").getBoundingClientRect().bottom;
-      const lower = active.querySelector(".v2-chapter-footer, .v2-cover-end").getBoundingClientRect().top;
-      const distance = Math.max(1, lower - upper);
-      // A film advance: move a quarter frame, briefly settle, then finish the advance.
-      // Both frames share the exact same displacement and timing.
-      const timing = { duration: 420, easing: "linear" };
-      const offset = direction * distance;
-      const filmAdvance = (from, to) => {
-        const pause = from + (to - from) * .25;
-        return [
-          { transform: `translateY(${from}px)`, offset: 0, easing: "cubic-bezier(.3,0,.2,1)" },
-          { transform: `translateY(${pause}px)`, offset: 150 / timing.duration },
-          { transform: `translateY(${pause}px)`, offset: 200 / timing.duration, easing: "cubic-bezier(.35,0,.25,1)" },
-          { transform: `translateY(${to}px)`, offset: 1 }
-        ];
-      };
-      animations = [
-        ...content(previous).map(element => element.animate(filmAdvance(0, -offset), timing)),
-        ...content(active).map(element => element.animate(filmAdvance(offset, 0), timing))
-      ];
-    } else {
-      const timing = { duration: 420, easing: "ease-in-out" };
-      animations = [
-        previous.animate({ transform: ["translateY(0)", "translateY(" + (-direction * 100) + "%)"] }, timing),
-        active.animate({ transform: ["translateY(" + (direction * 100) + "%)", "translateY(0)"] }, timing)
-      ];
-    }
-    const arriving = animations[animations.length - 1];
-    if (!arriving) { stopAnimation(); return; }
+    const timing = { duration: 420, easing: "ease-in-out" };
+    const leaving = previous.animate({ transform: ["translateY(0)", "translateY(" + (-direction * 100) + "%)"] }, timing);
+    const arriving = active.animate({ transform: ["translateY(" + (direction * 100) + "%)", "translateY(0)"] }, timing);
+    animations = [leaving, arriving];
     arriving.finished.then(() => {
       if (animations.includes(arriving)) stopAnimation();
     }, () => {});
@@ -349,11 +330,7 @@ function setupOverviewPaging(sections, initialSection) {
     if (!section || section === active) return;
     const state = { ...history.state, overviewSection: section.id };
     if (anchor) history.pushState(state, "", anchor.href);
-    else if (filmEnabled()) {
-      const url = new URL(location.href);
-      url.hash = section === sections[0] ? "" : section.id;
-      history.replaceState(state, "", url);
-    } else history.replaceState(state, "");
+    else history.replaceState(state, "");
     show(section);
   }
 
@@ -390,27 +367,14 @@ function setupOverviewPaging(sections, initialSection) {
   main.addEventListener("touchcancel", () => { start = null; }, { passive: true });
 
   main.addEventListener("wheel", event => {
-    if (!pagingEnabled() || viewerOpen() || event.ctrlKey || !event.deltaY || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
-    if (filmEnabled() && event.cancelable) event.preventDefault();
+    if (!mobilePaging.matches || event.ctrlKey || !event.deltaY || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
     const newGesture = event.timeStamp - lastWheelTime > 180;
     lastWheelTime = event.timeStamp;
     if (newGesture) step(Math.sign(event.deltaY));
-  }, { passive: false });
-
-  addEventListener("keydown", event => {
-    if (!filmEnabled() || viewerOpen() || event.defaultPrevented ||
-        event.ctrlKey || event.metaKey || event.altKey ||
-        event.target?.matches?.("input,textarea,select,[contenteditable=true]")) return;
-    const key = event.key;
-    if (!["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(key)) return;
-    event.preventDefault();
-    if (animations.length) return;
-    if (key === "Home" || key === "End") navigate(key === "Home" ? sections[0] : sections[sections.length - 1]);
-    else step(key === "ArrowDown" || key === "PageDown" ? 1 : -1);
-  });
+  }, { passive: true });
 
   main.addEventListener("click", event => {
-    if (!pagingEnabled() || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (!mobilePaging.matches || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const anchor = event.target.closest(".v2-chapter-footer a");
     if (!anchor) return;
     const section = findOverviewSection(sections, anchor.hash);
@@ -421,21 +385,18 @@ function setupOverviewPaging(sections, initialSection) {
   });
 
   const restore = () => {
-    if (filmEnabled()) show(findOverviewSection(sections, location.hash) || sections[0]);
-    else if (mobilePaging.matches) {
+    if (mobilePaging.matches) {
       show(sections.find(section => section.id === history.state?.overviewSection) ||
         findOverviewSection(sections, location.hash) || sections[0]);
     }
   };
   addEventListener("popstate", restore);
   addEventListener("hashchange", restore);
-  const changePaging = () => {
+  mobilePaging.addEventListener("change", () => {
     stopAnimation();
     preloadNeighbors();
-    if (!pagingEnabled()) active.scrollIntoView({ block: "start", behavior: "instant" });
-  };
-  mobilePaging.addEventListener("change", changePaging);
-  desktopFilmPaging.addEventListener("change", changePaging);
+    if (!mobilePaging.matches) active.scrollIntoView({ block: "start", behavior: "instant" });
+  });
 }
 
 function findOverviewSection(sections, hash) {
@@ -451,10 +412,9 @@ function mountOverview(project, rooms, title, returnSection, singleRoom) {
     findOverviewSection(sections, location.hash);
   setupOverviewPaging(sections, target || sections[0]);
   document.documentElement.classList.add("v2-overview-page");
-  document.documentElement.classList.toggle("v2-film-paging", sections.length > 1);
   fitCoverHeadline();
-  if (target && !mobilePaging.matches && !(desktopFilmPaging.matches && sections.length > 1)) {
-    target.scrollIntoView({ block: "start", behavior: "instant" });
+  if (target) {
+    if (!mobilePaging.matches) target.scrollIntoView({ block: "start", behavior: "instant" });
   }
   return target || sections[0];
 }
@@ -745,7 +705,8 @@ function readRooms(project) {
       .replace(/[^\p{L}\p{N}_-]+/gu, "-") || "room-" + (index + 1);
     const frames = entries.map((frame, i) => normalizeFrame(frame, group.title, i, group.folder));
     const hero = frames.find((frame) => frame.file === config.hero) || frames[0];
-    return [{ slug, title: group.title, hero, frames }];
+    const chapterLayout = config.chapterLayout ?? project.presentation?.chapterLayout ?? "mosaic";
+    return [{ slug, title: group.title, chapterLayout, hero, frames }];
   });
 }
 

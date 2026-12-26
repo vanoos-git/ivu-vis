@@ -85,9 +85,6 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
 .presentation :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .v2-status { padding: 19px; }
 .v2-screen {
-  --screen-top-padding: clamp(12px, 2svh, 28px);
-  --screen-bottom-padding: 0px;
-  --band-padding: clamp(8px, .9svh, 12px);
   position: relative;
   isolation: isolate;
   width: var(--page-width);
@@ -96,39 +93,14 @@ html.v2-overview-page { scroll-snap-type: y proximity; scrollbar-width: none; }
   color: var(--text);
   scroll-snap-align: start;
 }
-.v2-screen > :is(.v2-header, .v2-chapter-footer, .v2-cover-end) {
-  position: relative;
-  isolation: isolate;
-  color: var(--ivory);
-  --rule: #777a6e;
-  --muted-text: var(--ivory);
-}
-.v2-screen > :is(.v2-header, .v2-chapter-footer, .v2-cover-end)::before {
+.project-overview .v2-chapter.v2-green-page::before {
   content: "";
   position: absolute;
   inset-block: 0;
   inset-inline: calc((100% - 100vw) / 2);
   z-index: -1;
-  background: var(--green);
-  pointer-events: none;
+  background: var(--surface);
 }
-.v2-screen > .v2-header {
-  padding-block-end: var(--band-padding);
-}
-.v2-screen > .v2-header::before {
-  inset-block-start: calc(-1 * var(--screen-top-padding));
-}
-.v2-screen > :is(.v2-chapter-footer, .v2-cover-end) {
-  padding-block-start: var(--band-padding);
-  border-top: 0;
-}
-.v2-screen > :is(.v2-chapter-footer, .v2-cover-end)::before {
-  inset-block-end: calc(-1 * var(--screen-bottom-padding));
-}
-.v2-screen > .v2-chapter-footer > div {
-  border-top: 1px solid var(--rule);
-}
-.v2-cover-end { min-height: calc(44px + var(--band-padding)); }
 .v2-header {
   text-transform: uppercase;
   font: bold .625rem/1 var(--sans);
@@ -256,7 +228,7 @@ html:has(.v2-original[open]) { overflow: hidden; }
   gap: clamp(12px, 2svh, 24px) var(--spread-gap);
   height: auto;
   min-height: 100svh;
-  padding-block: var(--screen-top-padding) var(--screen-bottom-padding);
+  padding-block: clamp(12px, 2svh, 28px) 0;
 }
 
 .v2-intro > .v2-header { grid-area: 1 / 1 / 2 / -1; }
@@ -290,7 +262,7 @@ html:has(.v2-original[open]) { overflow: hidden; }
 }
 
 .v2-intro .v2-cover-note > :first-child { grid-column: 1 / -1; }
-.v2-intro > :is(.v2-chapter-footer, .v2-cover-end) { grid-area: 5 / 1 / 6 / -1; }
+.v2-intro > .v2-chapter-footer { grid-area: 5 / 1 / 6 / -1; }
 .v2-intro-single > .v2-mosaic { grid-area: 2 / 6 / 5 / -1; min-height: 310px; }
 
 .project-overview .v2-chapter {
@@ -300,7 +272,7 @@ html:has(.v2-original[open]) { overflow: hidden; }
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: var(--chapter-gap) var(--spread-gap);
   height: max(100svh, 42rem);
-  padding-block: var(--screen-top-padding) var(--screen-bottom-padding);
+  padding-block: clamp(12px, 2svh, 28px) 0;
 }
 .v2-chapter-main, .v2-chapter-angles {
   display: grid;
@@ -360,15 +332,27 @@ html:has(.v2-original[open]) { overflow: hidden; }
     font-size: clamp(36px, 3.8vw, 60px);
     text-wrap: balance;
   }
+  /* Opt-in room layout: centered title above a single equal-size preview row. */
+  .project-overview .v2-chapter.v2-chapter-row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+  .project-overview .v2-chapter.v2-chapter-row .v2-chapter-main {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  .project-overview .v2-chapter.v2-chapter-row .v2-chapter-angles {
+    grid-area: 3 / 1 / 4 / -1;
+    margin-block-start: clamp(18px, 3.2svh, 36px);
+  }
+  .v2-chapter-row .v2-tile :is(img, canvas) { object-fit: cover; }
 }
 
 @media (max-width: 1023px) {
   .presentation { --spread-gap: clamp(12px, 4vw, 22px); }
   .v2-overview-page .v2-intro,
   .project-overview .v2-chapter {
-    --screen-top-padding: max(12px, env(safe-area-inset-top));
-    --screen-bottom-padding: max(8px, env(safe-area-inset-bottom));
-    padding-block: var(--screen-top-padding) var(--screen-bottom-padding);
+    padding-block-start: max(12px, env(safe-area-inset-top));
+    padding-block-end: max(8px, env(safe-area-inset-bottom));
   }
 
   .v2-overview-page .v2-intro {
@@ -473,42 +457,4 @@ html:has(.v2-original[open]) { overflow: hidden; }
   .v2-frame-info { grid-area: 3 / 1 / 4 / -1; padding-inline: 12px; }
   .v2-frame-arrow, .v2-frame-progress { grid-row: 4; }
   .v2-frame-arrow:last-of-type { grid-column: 3; }
-}
-
-/* Desktop film paging: the page frame never moves, only the central composition. */
-@media (min-width: 1024px) and (min-height: 640px) {
-  html.v2-overview-page.v2-film-paging {
-    overflow: hidden;
-    overscroll-behavior: none;
-    scroll-snap-type: none;
-  }
-  .v2-film-paging #project-content {
-    position: fixed;
-    inset: 0;
-    height: 100vh;
-    height: 100dvh;
-    overflow: clip;
-    background: var(--surface);
-  }
-  .v2-film-paging .v2-screen:is(.v2-intro, .v2-chapter) {
-    position: absolute;
-    inset: 0;
-    height: 100%;
-    min-height: 0;
-    background: transparent;
-  }
-  .v2-film-paging .v2-screen:is(.v2-intro, .v2-chapter):not(.v2-page-current, .v2-page-exiting) {
-    display: none;
-  }
-  .v2-film-paging .v2-screen.v2-page-current {
-    z-index: 1;
-  }
-  .v2-film-paging .v2-screen.v2-page-current > :is(.v2-header, .v2-chapter-footer, .v2-cover-end) {
-    z-index: 3;
-  }
-  .v2-film-paging .v2-screen.v2-page-exiting > :is(.v2-header, .v2-chapter-footer, .v2-cover-end) {
-    visibility: hidden;
-  }
-  /* The whole composition moves together, rather than revealing tiles separately. */
-  .v2-film-paging .v2-visible .v2-tile { animation: none; }
 }
