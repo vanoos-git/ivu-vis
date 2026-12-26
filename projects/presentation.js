@@ -34,8 +34,7 @@ function picture(frame, { priority = false } = {}) {
 function renderFrame(container) {
   const img = container?.querySelector("img");
   if (!img?.naturalWidth || !container.clientWidth || !container.clientHeight) return;
-  const coverTile = !mobilePaging.matches && container.classList.contains("v2-tile") &&
-    container.closest(".v2-chapter-row");
+  const coverTile = container.classList.contains("v2-tile");
   const scale = (coverTile ? Math.max : Math.min)(
     container.clientWidth / img.naturalWidth, container.clientHeight / img.naturalHeight) * devicePixelRatio;
   let canvas = container.querySelector("canvas");
@@ -103,8 +102,9 @@ function layoutMosaic(grid) {
       const spaces = gap * (group.length - 1);
       return { weights, sum, spaces, limit: (length - spaces) / sum };
     });
-    // Match outer edges when possible. For a looser arrangement also
-    // try equal thickness, letting short lines end inside the bounds.
+    // Match the outside edges of every row or column. Try an exact
+    // aspect-ratio arrangement and an equal-thickness arrangement with
+    // modest cover cropping; never leave short lines floating inside.
     const factor = lines.reduce((n, l) => n + 1 / l.sum, 0);
     const inset = lines.reduce((n, l) => n + l.spaces / l.sum, 0);
     const extent = Math.min(length, (available + inset) / factor);
@@ -112,17 +112,23 @@ function layoutMosaic(grid) {
       const sizes = lines.map(l => uniform ? Math.min(l.limit, available / lines.length)
         : (extent - l.spaces) / l.sum);
       if (sizes.some(size => size <= 0)) continue;
+      const commonExtent = Math.min(length, Math.max(...lines.map((l, i) => sizes[i] * l.sum + l.spaces)));
+      const scales = lines.map((l, i) => (commonExtent - l.spaces) / (sizes[i] * l.sum));
+      // Large crop would hide important render details. Prefer the
+      // exact-aspect candidate in that case, even if it is smaller.
+      if (scales.some(scale => scale <= 0 || scale > 1.18)) continue;
       let cross = (available - sizes.reduce((a, b) => a + b)) / 2;
       const boxes = [];
       let score = 0;
-      lines.forEach(({ weights, sum, spaces }, i) => {
+      lines.forEach(({ weights }, i) => {
         const size = sizes[i];
-        let along = (length - size * sum - spaces) / 2;
+        const scale = scales[i];
+        let along = (length - commonExtent) / 2;
         for (const weight of weights) {
-          const span = weight * size;
+          const span = weight * size * scale;
           boxes.push(vertical ? [cross, along, size, span] : [along, cross, span, size]);
-          // Reward coverage without letting a large frame dwarf the others.
-          score += Math.sqrt(span * size);
+          // Reward coverage and modestly penalize preview cropping.
+          score += Math.sqrt(span * size) / Math.pow(Math.max(scale, 1 / scale), .2);
           along += span + gap;
         }
         cross += size + gap;
